@@ -42,7 +42,7 @@ If Aspire has permission issues or you'd prefer to test the services independent
    cd src/LoanShark.Api
    dotnet run
    \\\
-   *Note: Schema updates use EF Core migrations. The Aspire AppHost opts into applying migrations at startup against the configured local database. To use another SQL Server, set the AppHost user secret `ConnectionStrings:sqldata` before starting Aspire. For production, apply migrations through a controlled single-instance release step.*
+   *Note: Schema updates use EF Core migrations. The Aspire AppHost opts into applying migrations at startup against the configured local database. To use another SQL Server, set the AppHost user secret `ConnectionStrings:sqldata` before starting Aspire. GitHub Actions generates an idempotent SQL migration artifact for review; production should apply it only through a protected, single-instance release step, not automatically from every API replica.*
 
 2. **Start the Web UI:**
    \\\ash

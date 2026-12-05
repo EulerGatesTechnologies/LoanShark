@@ -1,0 +1,59 @@
+name: LoanShark validation
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: loanshark-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore AppHost and API tests
+        run: |
+          dotnet restore src/LoanShark.AppHost/LoanShark.AppHost.csproj
+          dotnet restore src/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj
+
+      - name: Build Aspire AppHost
+        run: dotnet build src/LoanShark.AppHost/LoanShark.AppHost.csproj --no-restore --verbosity minimal
+
+      - name: Run API tests
+        run: dotnet test src/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj --no-restore --verbosity minimal
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef --version 10.0.9
+
+      - name: Generate idempotent migration script
+        run: |
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent \
+            --project src/LoanShark.Api/LoanShark.Api.csproj \
+            --startup-project src/LoanShark.Api/LoanShark.Api.csproj \
+            --output artifacts/LoanSharkDb.sql
+
+      - name: Upload migration script for controlled release
+        uses: actions/upload-artifact@v4
+        with:
+          name: loanshark-database-migration
+          path: artifacts/LoanSharkDb.sql
+          if-no-files-found: error
+          retention-days: 14

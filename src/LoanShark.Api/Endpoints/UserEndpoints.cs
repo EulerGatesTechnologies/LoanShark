@@ -2,8 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using LoanShark.Api.Dtos;
+using LoanShark.Api.Infra;
 using LoanShark.Core.Entities;
-using LoanShark.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -20,7 +20,7 @@ public static class UserEndpoints
 
         group.MapPost("/register", async (CreateUserDto request, LoanSharkDbContext db) =>
         {
-            if (await db.Users.AnyAsync(u => u.Email == request.Email))
+            if (await db.Users.AnyAsync(u => string.Equals(u.Email, request.Email, StringComparison.InvariantCultureIgnoreCase)))
                 return Results.BadRequest("Email already exists.");
 
             var user = new User

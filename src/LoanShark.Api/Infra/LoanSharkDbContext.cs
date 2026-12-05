@@ -1,9 +1,7 @@
-
-
 using LoanShark.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoanShark.Api.Infrastructure;
+namespace LoanShark.Api.Infra;
 
 public class LoanSharkDbContext(DbContextOptions<LoanSharkDbContext> options) : DbContext(options)
 {

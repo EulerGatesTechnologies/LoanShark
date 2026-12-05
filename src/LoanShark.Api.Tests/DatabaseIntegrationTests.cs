@@ -1,8 +1,8 @@
+using LoanShark.Api.Infra;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Xunit;
-using LoanShark.Api.Infrastructure;
 
 namespace LoanShark.IntegrationTests;
 

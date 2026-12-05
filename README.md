@@ -5,6 +5,7 @@ A 'BTB' (Better Than Best) standard cross-platform P2P lending application built
 ## 🚀 Features
 * **Authentication:** Secure JWT-based registration and login.
 * **Loan Marketplace:** Borrowers can submit loan requests; Lenders can review and fully or partially fund active loans.
+* **Responsible matching preview:** Borrowers publish a stated region and purpose; lenders publish a separate offer and can preview up to five compatible requests with explicit reason codes. Matches are not approval or a funding action.
 * **Wallet & Ledger:** Integrated internal wallet for each user to track exact deposits, withdrawals, and robust loan funding movement using Entity Framework Core.
 * **Telemetry & Orchestration:** Fully integrated with .NET Aspire for instant local dev provisioning and cloud-ready telemetry.
 
@@ -41,7 +42,7 @@ If Aspire has permission issues or you'd prefer to test the services independent
    cd src/LoanShark.Api
    dotnet run
    \\\
-   *Note: On first run in development, Entity Framework will automatically initialize and create the LocalDB SQL Database for you.*
+   *Note: Schema updates use EF Core migrations. The Aspire AppHost opts into applying migrations at startup for its local database. For a standalone or production deployment, set `ApplyMigrationsOnStartup=true` only as part of a controlled migration step.*
 
 2. **Start the Web UI:**
    \\\ash
@@ -57,6 +58,12 @@ The project features a dedicated \xUnit\ suite for testing API integration and b
 \\\ash
 dotnet test src/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj
 \\\
+
+## Community matching boundaries
+
+Loan requests and lending offers are separate records. The product is designed to help community members discover each other's stated requests and offers directly, with minimal friction; this does not assert that the service removes any legally defined intermediary role or compliance obligations. A match preview compares stated amount, annual rate, maximum term, region, and purpose; the API returns stable reason codes and a deterministic ranking. The preview does not contact either party, verify or reserve funds, assess affordability, approve a loan, create a contract, transfer money, or determine repayment. Funding remains an explicit action through the existing loan detail flow and wallet/ledger path.
+
+The current 20% maximum stated annual rate is a temporary product guardrail, not a legal-rate determination or legal advice. Older requests without region and purpose are retained but are not matchable until those criteria are provided. The marketplace page includes English and isiZulu text; all isiZulu wording requires native-speaker review before launch.
 
 ---
 

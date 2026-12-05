@@ -10,4 +10,5 @@ public class User
     public Wallet? Wallet { get; set; }
     public ICollection<LoanRequest> LoanRequests { get; set; } = new List<LoanRequest>();
     public ICollection<LoanInvestment> Investments { get; set; } = new List<LoanInvestment>();
+    public ICollection<LendingOffer> LendingOffers { get; set; } = new List<LendingOffer>();
 }

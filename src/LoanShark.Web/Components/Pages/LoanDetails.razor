@@ -1,53 +1,70 @@
 @page "/loans/{id:guid}"
+@using Microsoft.AspNetCore.Components
 @using LoanShark.Web.Services
 @inject LoanService LoanService
-@inject NavigationManager NavigationManager
+@inject NavigationManager Navigation
 
-@if (loan == null)
-{
-    <p><em>Loading...</em></p>
-}
-else
-{
-    <h3>Loan Details</h3>
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5 class="card-title">Requested: $@loan.AmountRequested</h5>
-            <p class="card-text">
-                <strong>Funded:</strong> $@loan.AmountFunded<br/>
-                <strong>Remaining:</strong> $@(loan.AmountRequested - loan.AmountFunded)<br/>
-                <strong>Interest:</strong> @loan.InterestRate%<br/>
-                <strong>Term:</strong> @loan.TermDays days<br/>
-                <strong>Status:</strong> @loan.Status
-            </p>
-        </div>
+<div lang="@LanguageCode">
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+        <h3>@Text("Loan details", "Imininingwane yemalimboleko")</h3>
+        <button type="button" class="btn btn-outline-secondary" @onclick="ToggleLanguage" aria-label="@Text("Switch language to isiZulu", "Shintsha ulimi lube isiNgisi")">
+            @(useZulu ? "English" : "isiZulu")
+        </button>
     </div>
 
-    @if (loan.Status == "Pending")
+    @if (loan == null)
     {
-        <div class="card">
+        <p role="status"><em>@Text("Loading…", "Kulayishwa…")</em></p>
+    }
+    else
+    {
+        <div class="card mb-4">
             <div class="card-body">
-                <h5 class="card-title">Fund this Loan</h5>
-                <div class="mb-3">
-                    <FluentNumberField @bind-Value="fundAmount" Label="Amount to Fund ($):" Max="@((loan.AmountRequested - loan.AmountFunded).ToString())" Style="width: 100%;" />
-                </div>
-                <FluentButton Appearance="Appearance.Accent" @onclick="FundLoanAsync">Fund</FluentButton>
-                @if (!string.IsNullOrEmpty(errorMessage))
-                {
-                    <div class="text-danger mt-2">@errorMessage</div>
-                }
+                <h4 class="card-title">@Text("Requested:", "Kuceliwe:") $@loan.AmountRequested</h4>
+                <p class="card-text">
+                    <strong>@Text("Funded:", "Sekubolekiswe:")</strong> $@loan.AmountFunded<br />
+                    <strong>@Text("Remaining:", "Okusele:")</strong> $@(loan.AmountRequested - loan.AmountFunded)<br />
+                    <strong>@Text("Stated interest rate:", "Izinga lenzalo elishiwo:")</strong> @loan.InterestRate%<br />
+                    <strong>@Text("Term:", "Isikhathi:")</strong> @loan.TermDays @Text("days", "izinsuku")<br />
+                    <strong>@Text("Region:", "Isifunda:")</strong> @loan.Region<br />
+                    <strong>@Text("Purpose:", "Inhloso:")</strong> @loan.Purpose<br />
+                    <strong>@Text("Status:", "Isimo:")</strong> @loan.Status
+                </p>
             </div>
         </div>
+
+        @if (loan.Status == "Pending")
+        {
+            <section class="card" aria-labelledby="fund-loan-title">
+                <div class="card-body">
+                    <h4 id="fund-loan-title" class="card-title">@Text("Fund this loan", "Bolekisa ngale mali")</h4>
+                    <p class="text-muted">@Text("Funding is a separate, explicit action. Review the request; a match does not start funding.", "Ukubolekisa kuyisenzo esihlukile nesiqalwa nguwe. Buyekeza isicelo; ukufanisa akuqali ukukhokha.")</p>
+                    <div class="mb-3">
+                        <FluentNumberField @bind-Value="fundAmount" Label="@Text("Amount to fund ($):", "Inani ozolibolekisa ($):")" Max="@((loan.AmountRequested - loan.AmountFunded).ToString())" Style="width: 100%;" />
+                    </div>
+                    <FluentButton Appearance="Appearance.Accent" @onclick="FundLoanAsync">@Text("Fund", "Bolekisa")</FluentButton>
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <p class="text-danger mt-2" role="alert">@errorMessage</p>
+                    }
+                </div>
+            </section>
+        }
     }
-}
+</div>
 
 @code {
     [Parameter]
     public Guid Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "lang")]
+    public string? Language { get; set; }
+
     private LoanDto? loan;
     private decimal fundAmount;
     private string errorMessage = "";
+    private bool useZulu => string.Equals(Language, "zu", StringComparison.OrdinalIgnoreCase);
+    private string LanguageCode => useZulu ? "zu" : "en";
 
     protected override async Task OnInitializedAsync()
     {
@@ -73,7 +90,11 @@ else
         }
         else
         {
-            errorMessage = "Failed to fund loan. Make sure you are logged in and not funding your own loan.";
+            errorMessage = Text("Funding failed. Check sign-in, your wallet balance, and the request status.", "Ukubolekisa kwehlulekile. Hlola ukungena, imali esikhwameni sakho nesimo sesicelo.");
         }
     }
+
+    private void ToggleLanguage() =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("lang", useZulu ? "en" : "zu"));
+    private string Text(string english, string isiZulu) => useZulu ? isiZulu : english;
 }

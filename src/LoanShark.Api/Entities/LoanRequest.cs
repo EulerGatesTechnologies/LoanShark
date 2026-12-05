@@ -8,6 +8,8 @@ public class LoanRequest
     public decimal AmountFunded { get; set; }
     public decimal InterestRate { get; set; }
     public int TermDays { get; set; }
+    public string Region { get; set; } = "Unspecified";
+    public string Purpose { get; set; } = "Unspecified";
     public LoanStatus Status { get; set; } = LoanStatus.Pending;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using LoanShark.Api.Validation;
 using FluentValidation;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,18 +46,11 @@ var app = builder.Build();
 app.UseDeveloperExceptionPage();
 app.MapOpenApi();
 
-// Auto-apply migrations/schema for both local and cloud environments
-try
+if (builder.Configuration.GetValue<bool>("ApplyMigrationsOnStartup"))
 {
-    using (var scope = app.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<LoanShark.Api.Entities.LoanSharkDbContext>();
-        db.Database.EnsureCreated();
-    }
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"Database creation failed: {ex}");
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<LoanShark.Api.Entities.LoanSharkDbContext>();
+    await db.Database.MigrateAsync();
 }
 
 app.UseHttpsRedirection();
@@ -66,6 +60,7 @@ app.UseAuthorization();
 
 app.MapUserEndpoints();
 app.MapLoanEndpoints();
+app.MapLendingOfferEndpoints();
 app.MapWalletEndpoints();
 
 app.Run();

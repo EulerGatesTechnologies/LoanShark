@@ -6,6 +6,7 @@ var sqldata = builder.AddAzureSqlServer("sql")
 
 var api = builder.AddProject<Projects.LoanShark_Api>("api")
                  .WithReference(sqldata)
+                 .WithEnvironment("ApplyMigrationsOnStartup", "true")
                  .WaitFor(sqldata);
 
 builder.AddProject<Projects.LoanShark_Web>("web")

@@ -1,107 +1,382 @@
 @page "/loans"
 @using LoanShark.Web.Services
 @inject LoanService LoanService
-@inject NavigationManager NavigationManager
+@inject ILogger<Loans> Logger
 
-<h3>Loan Marketplace</h3>
-
-<FluentButton Appearance="Appearance.Accent" class="mb-3" @onclick="() => showCreate = !showCreate">
-    @(showCreate ? "Cancel" : "Create Loan Request")
-</FluentButton>
-
-@if (showCreate)
-{
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5 class="card-title">New Loan Request</h5>
-            <div class="mb-3">
-                <FluentNumberField @bind-Value="newAmount" Label="Amount ($):" Style="width: 100%;" />
-            </div>
-            <div class="mb-3">
-                <FluentNumberField @bind-Value="newInterestRate" Step="0.1" Label="Interest Rate (%):" Style="width: 100%;" />
-            </div>
-            <div class="mb-3">
-                <FluentNumberField @bind-Value="newTermDays" Label="Term (Days):" Style="width: 100%;" />
-            </div>
-            <FluentButton Appearance="Appearance.Accent" @onclick="CreateLoanAsync">Submit Request</FluentButton>
-            @if (!string.IsNullOrEmpty(errorMessage))
-            {
-                <div class="text-danger mt-2">@errorMessage</div>
-            }
-        </div>
+<div lang="@LanguageCode">
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+        <h3>@Text("Loan Marketplace", "Imakethe Yemalimboleko")</h3>
+        <button type="button" class="btn btn-outline-secondary" @onclick="ToggleLanguage" aria-label="@Text("Switch language to isiZulu", "Shintsha ulimi lube isiNgisi")">
+            @(useZulu ? "English" : "isiZulu")
+        </button>
     </div>
-}
 
-@if (loans == null)
-{
-    <p><em>Loading...</em></p>
-}
-else if (!loans.Any())
-{
-    <p>No active loan requests.</p>
-}
-else
-{
-    <div class="row">
-        @foreach (var loan in loans)
-        {
-            <div class="col-md-4 mb-3">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">$@loan.AmountRequested</h5>
-                        <p class="card-text">
-                            <strong>Funded:</strong> $@loan.AmountFunded<br/>
-                            <strong>Interest:</strong> @loan.InterestRate%<br/>
-                            <strong>Term:</strong> @loan.TermDays days<br/>
-                            <strong>Status:</strong> @loan.Status
-                        </p>
-                        <FluentAnchor Href="@($"/loans/{loan.Id}")" Appearance="Appearance.Outline">View / Fund</FluentAnchor>
-                    </div>
+    @if (loadFailed)
+    {
+        <div class="alert alert-danger" role="alert">@Text("The marketplace could not be loaded. Please try again.", "Imakethe ayikwazanga ukulayishwa. Sicela uzame futhi.")</div>
+    }
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <FluentButton Appearance="Appearance.Accent" @onclick="ToggleRequestForm">
+            @(showCreateRequest ? Text("Cancel request", "Khansela isicelo") : Text("Create loan request", "Faka isicelo semalimboleko"))
+        </FluentButton>
+        <FluentButton Appearance="Appearance.Outline" @onclick="ToggleOfferForm">
+            @(showCreateOffer ? Text("Cancel offer", "Khansela isithembiso") : Text("Create lending offer", "Faka isithembiso sokubolekisa"))
+        </FluentButton>
+    </div>
+
+    @if (!string.IsNullOrEmpty(requestStatus))
+    {
+        <p class="alert alert-success" role="status">@requestStatus</p>
+    }
+    @if (!string.IsNullOrEmpty(offerStatus))
+    {
+        <p class="alert alert-success" role="status">@offerStatus</p>
+    }
+
+    @if (showCreateRequest)
+    {
+        <section class="card mb-4" aria-labelledby="request-form-title">
+            <div class="card-body">
+                <h4 id="request-form-title" class="card-title">@Text("New loan request", "Isicelo esisha semalimboleko")</h4>
+                <div class="mb-3">
+                    <FluentNumberField @bind-Value="newAmount" Label="@Text("Amount ($):", "Inani ($):")" Style="width: 100%;" />
                 </div>
+                <div class="mb-3">
+                    <FluentNumberField @bind-Value="newInterestRate" Step="0.1" Label="@Text("Stated annual interest rate (%):", "Izinga lenzalo lonyaka elishiwo (%):")" Style="width: 100%;" />
+                </div>
+                <div class="mb-3">
+                    <FluentNumberField @bind-Value="newTermDays" Label="@Text("Term (days):", "Isikhathi (izinsuku):")" Style="width: 100%;" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="request-region">@Text("Region:", "Isifunda:")</label>
+                    <input id="request-region" class="form-control" @bind="newRegion" maxlength="100" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="request-purpose">@Text("Purpose:", "Inhloso:")</label>
+                    <input id="request-purpose" class="form-control" @bind="newPurpose" maxlength="100" />
+                </div>
+                <p class="text-muted">@Text("A stated rate is not a recommendation or a legal-rate determination. The temporary matching limit is 20%; it is not a legal-rate conclusion. Use the same region and purpose wording as a lender. Requests with unspecified criteria will not be matched.", "Izinga lenzalo elishiwo alisona iseluleko noma isinqumo somthetho. Umkhawulo wesikhashana wokufanisa ungu-20%; akusona isinqumo sezinga elisemthethweni. Sebenzisa amagama afanayo esifunda nenhloso nalawo asetshenziswa obolekisayo. Izicelo ezingacacisi ngeke zifaniswe.")</p>
+                <FluentButton Appearance="Appearance.Accent" @onclick="CreateLoanAsync">@Text("Submit request", "Thumela isicelo")</FluentButton>
+                @if (!string.IsNullOrEmpty(requestError))
+                {
+                    <p class="text-danger mt-2" role="alert">@requestError</p>
+                }
+                @if (!string.IsNullOrEmpty(requestStatus))
+                {
+                    <p class="mt-2" role="status">@requestStatus</p>
+                }
             </div>
+        </section>
+    }
+
+    @if (showCreateOffer)
+    {
+        <section class="card mb-4" aria-labelledby="offer-form-title">
+            <div class="card-body">
+                <h4 id="offer-form-title" class="card-title">@Text("New lending offer", "Isithembiso esisha sokubolekisa")</h4>
+                <div class="mb-3">
+                    <FluentNumberField @bind-Value="offerAmount" Label="@Text("Available amount ($):", "Inani elitholakalayo ($):")" Style="width: 100%;" />
+                </div>
+                <div class="mb-3">
+                    <FluentNumberField @bind-Value="offerMaximumRate" Step="0.1" Label="@Text("Maximum stated annual interest rate (%):", "Izinga lenzalo lonyaka eliphezulu elishiwo (%):")" Style="width: 100%;" />
+                </div>
+                <div class="mb-3">
+                    <FluentNumberField @bind-Value="offerMaximumTermDays" Label="@Text("Maximum term (days):", "Isikhathi esiphezulu (izinsuku):")" Style="width: 100%;" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="offer-region">@Text("Region:", "Isifunda:")</label>
+                    <input id="offer-region" class="form-control" @bind="offerRegion" maxlength="100" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="offer-purpose">@Text("Purpose:", "Inhloso:")</label>
+                    <input id="offer-purpose" class="form-control" @bind="offerPurpose" maxlength="100" />
+                </div>
+                <p class="text-muted">@Text("Creating an offer publishes your stated criteria and amount; the amount is not verified or reserved, and no funding starts. The temporary matching limit is 20%, not a legal-rate conclusion. Use the same region and purpose wording as a borrower.", "Ukwenza isithembiso kushicilela imibandela nenani olishilo; inani aliqinisekisiwe futhi alibekelwanga eceleni, futhi akukho ukukhokha okuqalayo. Umkhawulo wesikhashana wokufanisa ungu-20%, akusona isinqumo sezinga elisemthethweni. Sebenzisa amagama afanayo esifunda nenhloso nalawo asetshenziswa obolekayo.")</p>
+                <FluentButton Appearance="Appearance.Accent" @onclick="CreateOfferAsync">@Text("Publish offer", "Shicilela isithembiso")</FluentButton>
+                @if (!string.IsNullOrEmpty(offerError))
+                {
+                    <p class="text-danger mt-2" role="alert">@offerError</p>
+                }
+                @if (!string.IsNullOrEmpty(offerStatus))
+                {
+                    <p class="mt-2" role="status">@offerStatus</p>
+                }
+            </div>
+        </section>
+    }
+
+    @if (isLoading)
+    {
+        <p role="status"><em>@Text("Loading marketplace…", "Kulayishwa imakethe…")</em></p>
+    }
+    else if (!loadFailed)
+    {
+        <section class="mb-4" aria-labelledby="requests-title">
+            <h4 id="requests-title">@Text("Open loan requests", "Izicelo ezivulekile zemalimboleko")</h4>
+            @if (loans.Count == 0)
+            {
+                <p>@Text("There are no open loan requests.", "Azikho izicelo ezivulekile zemalimboleko.")</p>
+            }
+            else
+            {
+                <div class="row">
+                    @foreach (var loan in loans)
+                    {
+                        <div class="col-md-6 col-lg-4 mb-3" @key="loan.Id">
+                            <article class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">@Text("Requested:", "Kuceliwe:") $@loan.AmountRequested</h5>
+                                    <p class="card-text">
+                                        <strong>@Text("Funded:", "Sekubolekiswe:")</strong> $@loan.AmountFunded<br />
+                                        <strong>@Text("Stated rate:", "Izinga lenzalo elishiwo:")</strong> @loan.InterestRate%<br />
+                                        <strong>@Text("Term:", "Isikhathi:")</strong> @loan.TermDays @Text("days", "izinsuku")<br />
+                                        <strong>@Text("Region:", "Isifunda:")</strong> @loan.Region<br />
+                                        <strong>@Text("Purpose:", "Inhloso:")</strong> @loan.Purpose<br />
+                                        <strong>@Text("Status:", "Isimo:")</strong> @loan.Status
+                                    </p>
+                                    <FluentAnchor Href="@LoanDetailsHref(loan.Id)" Appearance="Appearance.Outline">@Text("Review request", "Buka isicelo")</FluentAnchor>
+                                </div>
+                            </article>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <section aria-labelledby="offers-title">
+            <h4 id="offers-title">@Text("Your lending offers", "Izithembiso zakho zokubolekisa")</h4>
+            @if (!string.IsNullOrEmpty(matchesError))
+            {
+                <p class="text-danger" role="alert">@matchesError</p>
+            }
+            @if (offers.Count == 0)
+            {
+                <p>@Text("You have not published a lending offer.", "Awukashicileli isithembiso sokubolekisa.")</p>
+            }
+            else
+            {
+                <div class="row">
+                    @foreach (var offer in offers)
+                    {
+                        <div class="col-md-6 col-lg-4 mb-3" @key="offer.Id">
+                            <article class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">@Text("Offer:", "Isithembiso:") $@offer.AmountAvailable</h5>
+                                    <p>
+                                        <strong>@Text("Maximum stated rate:", "Izinga lenzalo elishiwo eliphezulu:")</strong> @offer.MaximumAnnualInterestRate%<br />
+                                        <strong>@Text("Maximum term:", "Isikhathi esiphezulu:")</strong> @offer.MaximumTermDays @Text("days", "izinsuku")<br />
+                                        <strong>@Text("Region:", "Isifunda:")</strong> @offer.Region<br />
+                                        <strong>@Text("Purpose:", "Inhloso:")</strong> @offer.Purpose
+                                    </p>
+                                    <FluentButton Appearance="Appearance.Outline" @onclick="() => LoadMatchesAsync(offer)">@Text("Find compatible requests", "Thola izicelo ezihambisanayo")</FluentButton>
+                                </div>
+                            </article>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        @if (matchResults is not null)
+        {
+            <section class="card mt-4" aria-labelledby="matches-title">
+                <div class="card-body">
+                    <h4 id="matches-title">@Text("Compatible requests", "Izicelo ezihambisanayo")</h4>
+                    <p class="alert alert-info">@Text("A match is a compatibility preview only. It is not underwriting, an affordability assessment, approval, contact, funding, a contract, or a repayment decision. Suggested amounts are based on stated offer amounts, are not verified or reserved, and funding or other offers can change at any time.", "Ukufanisa kuwukubuka kuphela kokuhambisana. Akukona ukuhlolwa kwesicelo, ukuhlolwa kokukwazi ukukhokha, ukugunyazwa, ukuxhumana, ukukhokha imali, inkontileka noma isinqumo sokubuyisa imali. Amanani aphakanyisiwe asekelwe emalini eshiwo esithembisweni, awaqinisekisiwe futhi awabekelwanga eceleni; ukukhokha noma ezinye izithembiso kungashintsha noma nini.")</p>
+                    @if (matchResults.Matches.Count == 0)
+                    {
+                        <p>@Text("No compatible requests were found.", "Azitholakalanga izicelo ezihambisanayo.")</p>
+                    }
+                    else
+                    {
+                        <div class="row">
+                            @foreach (var match in matchResults.Matches)
+                            {
+                                <div class="col-md-6 col-lg-4 mb-3" @key="match.LoanRequestId">
+                                    <article class="card h-100">
+                                        <div class="card-body">
+                                            <h5 class="card-title">@Text("Suggested amount:", "Inani eliphakanyisiwe:") $@match.AmountCovered</h5>
+                                            <p>
+                                                <strong>@Text("Stated rate:", "Izinga lenzalo elishiwo:")</strong> @match.InterestRate%<br />
+                                                <strong>@Text("Term:", "Isikhathi:")</strong> @match.TermDays @Text("days", "izinsuku")<br />
+                                                <strong>@Text("Region:", "Isifunda:")</strong> @match.Region<br />
+                                                <strong>@Text("Purpose:", "Inhloso:")</strong> @match.Purpose
+                                            </p>
+                                            <h6>@Text("Why it matches", "Kungani kuhambisana")</h6>
+                                            <ul>
+                                                @foreach (var reason in match.ReasonCodes)
+                                                {
+                                                    <li>@ReasonText(reason)</li>
+                                                }
+                                            </ul>
+                                            <FluentAnchor Href="@LoanDetailsHref(match.LoanRequestId)" Appearance="Appearance.Outline">@Text("Review request", "Buka isicelo")</FluentAnchor>
+                                        </div>
+                                    </article>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
         }
-    </div>
-}
+    }
+</div>
 
 @code {
-    private List<LoanDto>? loans;
-    private bool showCreate = false;
-    
+    private List<LoanDto> loans = [];
+    private List<LendingOfferDto> offers = [];
+    private LoanMatchResultsDto? matchResults;
+    private bool useZulu;
+    private bool isLoading = true;
+    private bool loadFailed;
+    private bool showCreateRequest;
+    private bool showCreateOffer;
     private decimal newAmount = 1000;
-    private decimal newInterestRate = 5.0m;
+    private decimal newInterestRate = 5m;
     private int newTermDays = 30;
-    private string errorMessage = "";
+    private string newRegion = "";
+    private string newPurpose = "";
+    private decimal offerAmount = 1000;
+    private decimal offerMaximumRate = 5m;
+    private int offerMaximumTermDays = 30;
+    private string offerRegion = "";
+    private string offerPurpose = "";
+    private string requestError = "";
+    private string requestStatus = "";
+    private string offerError = "";
+    private string offerStatus = "";
+    private string matchesError = "";
+
+    private string LanguageCode => useZulu ? "zu" : "en";
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadLoansAsync();
+        await LoadMarketplaceAsync();
     }
 
-    private async Task LoadLoansAsync()
+    private async Task LoadMarketplaceAsync()
     {
+        isLoading = true;
         try
         {
             loans = await LoanService.GetLoansAsync();
+            offers = await LoanService.GetLendingOffersAsync();
+            loadFailed = false;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            errorMessage = $"Error loading loans: {ex.Message}";
-            loans = new List<LoanDto>(); // prevent null ref exception
+            Logger.LogError(exception, "Unable to load the loan marketplace.");
+            loadFailed = true;
+        }
+        finally
+        {
+            isLoading = false;
         }
     }
 
     private async Task CreateLoanAsync()
     {
-        errorMessage = "";
-        var success = await LoanService.CreateLoanAsync(newAmount, newInterestRate, newTermDays);
-        if (success)
+        requestError = "";
+        requestStatus = "";
+        if (!IsKnownMatchingValue(newRegion) || !IsKnownMatchingValue(newPurpose))
         {
-            showCreate = false;
-            await LoadLoansAsync();
+            requestError = Text("Enter a region and purpose so your request can be matched.", "Faka isifunda nenhloso ukuze isicelo sakho sifaniswe.");
+            return;
         }
-        else
+
+        try
         {
-            errorMessage = "Failed to create loan request. Make sure you are logged in.";
+            var success = await LoanService.CreateLoanAsync(newAmount, newInterestRate, newTermDays, newRegion.Trim(), newPurpose.Trim());
+            if (!success)
+            {
+                requestError = Text("The request could not be submitted. Check the details and sign-in.", "Isicelo asikwazanga ukuthunyelwa. Hlola imininingwane nokungena kwakho.");
+                return;
+            }
+
+            showCreateRequest = false;
+            requestStatus = Text("Your request was submitted. It is not an approval or funding decision.", "Isicelo sakho sithunyelwe. Lokhu akukhona ukugunyazwa noma isinqumo sokukhokha imali.");
+            await LoadMarketplaceAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Unable to submit a loan request.");
+            requestError = Text("The request could not be submitted. Please try again.", "Isicelo asikwazanga ukuthunyelwa. Sicela uzame futhi.");
         }
     }
+
+    private async Task CreateOfferAsync()
+    {
+        offerError = "";
+        offerStatus = "";
+        if (!IsKnownMatchingValue(offerRegion) || !IsKnownMatchingValue(offerPurpose))
+        {
+            offerError = Text("Enter a region and purpose to publish an offer.", "Faka isifunda nenhloso ukuze ushicilele isithembiso.");
+            return;
+        }
+
+        try
+        {
+            var success = await LoanService.CreateLendingOfferAsync(
+                offerAmount,
+                offerMaximumRate,
+                offerMaximumTermDays,
+                offerRegion.Trim(),
+                offerPurpose.Trim());
+            if (!success)
+            {
+                offerError = Text("The offer could not be published. Check the details and sign-in.", "Isithembiso asikwazanga ukushicilelwa. Hlola imininingwane nokungena kwakho.");
+                return;
+            }
+
+            showCreateOffer = false;
+            offerStatus = Text("Your offer was published. Funds have not been reserved or transferred.", "Isithembiso sakho sishicilelwe. Imali ayibekelwanga eceleni futhi ayidluliswanga.");
+            await LoadMarketplaceAsync();
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Unable to publish a lending offer.");
+            offerError = Text("The offer could not be published. Please try again.", "Isithembiso asikwazanga ukushicilelwa. Sicela uzame futhi.");
+        }
+    }
+
+    private async Task LoadMatchesAsync(LendingOfferDto offer)
+    {
+        matchResults = null;
+        matchesError = "";
+        try
+        {
+            matchResults = await LoanService.GetLendingOfferMatchesAsync(offer.Id);
+            if (matchResults is null)
+            {
+                matchesError = Text("Matches could not be loaded. Please try again.", "Ukufanisa akukwazanga ukulayishwa. Sicela uzame futhi.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Unable to load matches for offer {OfferId}.", offer.Id);
+            matchesError = Text("Matches could not be loaded. Please try again.", "Ukufanisa akukwazanga ukulayishwa. Sicela uzame futhi.");
+        }
+    }
+
+    private void ToggleLanguage() => useZulu = !useZulu;
+    private void ToggleRequestForm() => showCreateRequest = !showCreateRequest;
+    private void ToggleOfferForm() => showCreateOffer = !showCreateOffer;
+    private string LoanDetailsHref(Guid loanId) =>
+        $"/loans/{loanId}" + (useZulu ? "?lang=zu" : "");
+    private static bool IsKnownMatchingValue(string value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        !string.Equals(value.Trim(), "Unspecified", StringComparison.OrdinalIgnoreCase);
+
+    private string ReasonText(string reasonCode) => reasonCode switch
+    {
+        "amount_covered" => Text("The suggested amount fits the request and available offer.", "Inani eliphakanyisiwe lihambisana nesicelo nesithembiso esitholakalayo."),
+        "annual_rate_within_offer" => Text("The stated annual rate is within the offer limit.", "Izinga lenzalo lonyaka elishiwo lingaphakathi komkhawulo wesithembiso."),
+        "term_within_offer" => Text("The requested term is within the offer limit.", "Isikhathi esiceliwe singaphakathi komkhawulo wesithembiso."),
+        "region_match" => Text("The region matches.", "Isifunda siyahambisana."),
+        "purpose_match" => Text("The stated purpose matches.", "Inhloso eshiwo iyahambisana."),
+        _ => Text("A matching criterion was met.", "Umbandela wokufanisa ufeziwe.")
+    };
+
+    private string Text(string english, string isiZulu) => useZulu ? isiZulu : english;
 }

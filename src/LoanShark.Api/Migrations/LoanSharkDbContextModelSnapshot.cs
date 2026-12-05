@@ -55,6 +55,44 @@ namespace LoanShark.Api.Migrations
                     b.ToTable("LedgerTransactions");
                 });
 
+            modelBuilder.Entity("LoanShark.Api.Entities.LendingOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AmountAvailable")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("LenderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("MaximumAnnualInterestRate")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("MaximumTermDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LenderId");
+
+                    b.ToTable("LendingOffers");
+                });
+
             modelBuilder.Entity("LoanShark.Api.Entities.LoanInvestment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -102,6 +140,18 @@ namespace LoanShark.Api.Migrations
 
                     b.Property<decimal>("InterestRate")
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasDefaultValue("Unspecified")
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasDefaultValue("Unspecified")
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -183,6 +233,17 @@ namespace LoanShark.Api.Migrations
                     b.Navigation("ToWallet");
                 });
 
+            modelBuilder.Entity("LoanShark.Api.Entities.LendingOffer", b =>
+                {
+                    b.HasOne("LoanShark.Api.Entities.User", "Lender")
+                        .WithMany("LendingOffers")
+                        .HasForeignKey("LenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lender");
+                });
+
             modelBuilder.Entity("LoanShark.Api.Entities.LoanInvestment", b =>
                 {
                     b.HasOne("LoanShark.Api.Entities.User", "Lender")
@@ -232,6 +293,8 @@ namespace LoanShark.Api.Migrations
             modelBuilder.Entity("LoanShark.Api.Entities.User", b =>
                 {
                     b.Navigation("Investments");
+
+                    b.Navigation("LendingOffers");
 
                     b.Navigation("LoanRequests");
 

@@ -11,6 +11,7 @@ public class LoanSharkDbContext : DbContext
     public DbSet<LoanRequest> LoanRequests { get; set; }
     public DbSet<LoanInvestment> LoanInvestments { get; set; }
     public DbSet<LedgerTransaction> LedgerTransactions { get; set; }
+    public DbSet<LendingOffer> LendingOffers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +42,30 @@ public class LoanSharkDbContext : DbContext
             .WithMany(u => u.LoanRequests)
             .HasForeignKey(lr => lr.BorrowerId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LoanRequest>()
+            .Property(request => request.Region)
+            .HasMaxLength(100)
+            .HasDefaultValue("Unspecified");
+
+        modelBuilder.Entity<LoanRequest>()
+            .Property(request => request.Purpose)
+            .HasMaxLength(100)
+            .HasDefaultValue("Unspecified");
+
+        modelBuilder.Entity<LendingOffer>()
+            .HasOne(offer => offer.Lender)
+            .WithMany(user => user.LendingOffers)
+            .HasForeignKey(offer => offer.LenderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LendingOffer>()
+            .Property(offer => offer.Region)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<LendingOffer>()
+            .Property(offer => offer.Purpose)
+            .HasMaxLength(100);
             
         modelBuilder.Entity<LedgerTransaction>()
             .HasOne(lt => lt.FromWallet)

@@ -14,7 +14,7 @@ A 'BTB' (Better Than Best) standard cross-platform P2P lending application built
 ## 🛠️ Prerequisites
 
 * [.NET 10 SDK](https://dotnet.microsoft.com/download)
-* SQL Server (LocalDB or Docker instance)
+* SQL Server LocalDB on Windows, or an existing SQL Server instance. The Aspire AppHost uses a connection string and does not start Docker containers.
 * [Aspire CLI](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/setup-tooling) (installed via \dotnet tool install -g Aspire.Cli\)
 
 ---
@@ -28,9 +28,9 @@ This is the easiest way to run the full stack (API, UI, and Database) natively w
    \\\ash
    cd src/LoanShark.AppHost
    \\\
-2. Start the orchestration:
+2. Ensure the `MSSQLLocalDB` instance is installed (`sqllocaldb info`), then start the orchestration:
    \\\ash
-   aspire start
+   aspire start --isolated --non-interactive
    \\\
 3. Open the **Aspire Dashboard** URL provided in the console to monitor logs, traces, and securely click into the Web UI.
 
@@ -42,7 +42,7 @@ If Aspire has permission issues or you'd prefer to test the services independent
    cd src/LoanShark.Api
    dotnet run
    \\\
-   *Note: Schema updates use EF Core migrations. The Aspire AppHost opts into applying migrations at startup for its local database. For a standalone or production deployment, set `ApplyMigrationsOnStartup=true` only as part of a controlled migration step.*
+   *Note: Schema updates use EF Core migrations. The Aspire AppHost opts into applying migrations at startup against the configured local database. To use another SQL Server, set the AppHost user secret `ConnectionStrings:sqldata` before starting Aspire. For production, apply migrations through a controlled single-instance release step.*
 
 2. **Start the Web UI:**
    \\\ash

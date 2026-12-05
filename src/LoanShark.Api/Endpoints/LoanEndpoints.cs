@@ -1,5 +1,7 @@
 using System.Security.Claims;
-using LoanShark.Api.Entities;
+using LoanShark.Api.Dtos;
+using LoanShark.Api.Infrastructure;
+using LoanShark.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace LoanShark.Api.Endpoints;
@@ -110,6 +112,5 @@ public static class LoanEndpoints
     }
 }
 
-public record CreateLoanDto(decimal Amount, decimal InterestRate, int TermDays);
-public record FundLoanDto(decimal Amount);
-public record LoanDto(Guid Id, Guid BorrowerId, decimal AmountRequested, decimal AmountFunded, decimal InterestRate, int TermDays, string Status);
+
+

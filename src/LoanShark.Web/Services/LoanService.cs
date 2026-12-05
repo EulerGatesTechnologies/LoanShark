@@ -1,35 +1,26 @@
-using System.Net.Http.Json;
-
 namespace LoanShark.Web.Services;
 
-public class LoanService
+public class LoanService(HttpClient httpClient)
 {
-    private readonly HttpClient _httpClient;
-
-    public LoanService(HttpClient httpClient)
-    {
-        _httpClient = httpClient;
-    }
-
     public async Task<List<LoanDto>> GetLoansAsync()
     {
-        return await _httpClient.GetFromJsonAsync<List<LoanDto>>("/api/loans") ?? new List<LoanDto>();
+        return await httpClient.GetFromJsonAsync<List<LoanDto>>("/api/loans") ?? new List<LoanDto>();
     }
 
     public async Task<LoanDto?> GetLoanAsync(Guid id)
     {
-        return await _httpClient.GetFromJsonAsync<LoanDto>($"/api/loans/{id}");
+        return await httpClient.GetFromJsonAsync<LoanDto>($"/api/loans/{id}");
     }
 
     public async Task<bool> CreateLoanAsync(decimal amount, decimal interestRate, int termDays)
     {
-        var response = await _httpClient.PostAsJsonAsync("/api/loans", new { Amount = amount, InterestRate = interestRate, TermDays = termDays });
+        var response = await httpClient.PostAsJsonAsync("/api/loans", new { Amount = amount, InterestRate = interestRate, TermDays = termDays });
         return response.IsSuccessStatusCode;
     }
 
     public async Task<bool> FundLoanAsync(Guid id, decimal amount)
     {
-        var response = await _httpClient.PostAsJsonAsync($"/api/loans/{id}/fund", new { Amount = amount });
+        var response = await httpClient.PostAsJsonAsync($"/api/loans/{id}/fund", new { Amount = amount });
         return response.IsSuccessStatusCode;
     }
 }

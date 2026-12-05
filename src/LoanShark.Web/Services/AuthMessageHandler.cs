@@ -2,18 +2,11 @@ using System.Net.Http.Headers;
 
 namespace LoanShark.Web.Services;
 
-public class AuthMessageHandler : DelegatingHandler
+public class AuthMessageHandler(JwtAuthenticationStateProvider authStateProvider) : DelegatingHandler
 {
-    private readonly JwtAuthenticationStateProvider _authStateProvider;
-
-    public AuthMessageHandler(JwtAuthenticationStateProvider authStateProvider)
-    {
-        _authStateProvider = authStateProvider;
-    }
-
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var token = _authStateProvider.CurrentToken;
+        var token = authStateProvider.CurrentToken;
         
         if (!string.IsNullOrWhiteSpace(token))
         {

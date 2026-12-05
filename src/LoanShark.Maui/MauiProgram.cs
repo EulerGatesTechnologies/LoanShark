@@ -1,8 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using LoanShark.Web.Services;
-using System.Net.Http;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.FluentUI.AspNetCore.Components;
+﻿using LoanShark.Web.Services;
 
 namespace LoanShark.Maui;
 
@@ -27,7 +23,7 @@ public static class MauiProgram
 
 		// Auth setup
 		builder.Services.AddAuthorizationCore();
-		builder.Services.AddScoped<AuthenticationStateProvider, JwtAuthenticationStateProvider>();
+		builder.Services.AddScoped<JwtAuthenticationStateProvider>();
 		
 		// API setup
 		builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:17222") });

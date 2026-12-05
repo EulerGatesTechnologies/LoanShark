@@ -1,14 +1,14 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sqldata = builder.AddAzureSqlServer("sql")
+var azureSqlDatabase = builder.AddAzureSqlServer("sql")
                      .RunAsContainer()
                      .AddDatabase("sqldata");
 
 var api = builder.AddProject<Projects.LoanShark_Api>("LoanShark-api")
-                 .WithReference(sqldata)
-                 .WaitFor(sqldata);
+                 .WithReference(azureSqlDatabase)
+                 .WaitFor(azureSqlDatabase);
 
-builder.AddProject<Projects.LoanShark_Web>("LoanShark---"s-oan-1221q33e3e``fg fcan-loan-shark-LoanSharkDbq
+builder.AddProject<Projects.LoanShark_Web>("LoanShark-web")
        .WithExternalHttpEndpoints()
        .WithReference(api)
        .WaitFor(api);

@@ -4,22 +4,15 @@ using Microsoft.JSInterop;
 
 namespace LoanShark.Web.Services;
 
-public class JwtAuthenticationStateProvider : AuthenticationStateProvider
+public class JwtAuthenticationStateProvider(IJSRuntime jsRuntime) : AuthenticationStateProvider
 {
-    private readonly IJSRuntime _jsRuntime;
-    
     public string? CurrentToken { get; private set; }
-
-    public JwtAuthenticationStateProvider(IJSRuntime jsRuntime)
-    {
-        _jsRuntime = jsRuntime;
-    }
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         try 
         {
-            var token = await _jsRuntime.InvokeAsync<string>("localStorage.getItem", "authToken");
+            var token = await jsRuntime.InvokeAsync<string>("localStorage.getItem", "authToken");
 
             if (string.IsNullOrWhiteSpace(token))
             {
@@ -46,13 +39,6 @@ public class JwtAuthenticationStateProvider : AuthenticationStateProvider
         CurrentToken = token;
         var authenticatedUser = new ClaimsPrincipal(new ClaimsIdentity(ParseClaimsFromJwt(token), "jwt"));
         var authState = Task.FromResult(new AuthenticationState(authenticatedUser));
-        NotifyAuthenticationStateChanged(authState);
-    }
-
-    public void NotifyUserLogout()
-    {
-        CurrentToken = null;
-        var authState = Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
         NotifyAuthenticationStateChanged(authState);
     }
 

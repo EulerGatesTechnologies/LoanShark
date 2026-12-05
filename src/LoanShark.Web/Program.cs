@@ -1,3 +1,4 @@
+using LoanShark.ServiceDefaults;
 using LoanShark.Web.Components;
 using LoanShark.Web.Services;
 using Microsoft.AspNetCore.Components.Authorization;

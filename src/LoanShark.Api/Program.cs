@@ -3,6 +3,7 @@ using LoanShark.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using FluentValidation;
+using LoanShark.ServiceDefaults;
 using Microsoft.Data.SqlClient;
 
 var builder = WebApplication.CreateBuilder(args);

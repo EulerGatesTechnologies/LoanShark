@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
-using LoanShark.Api.Entities;
+using LoanShark.Core.Entities;
 using Xunit;
+using LoanShark.Api.Infrastructure;
 
 namespace LoanShark.Api.Tests;
 
@@ -13,7 +14,7 @@ public class DatabaseIntegrationTests : IClassFixture<WebApplicationFactory<Prog
     public DatabaseIntegrationTests(WebApplicationFactory<Program> factory)
     {
         _factory = factory;
-        Environment.SetEnvironmentVariable("ConnectionStrings__sqldata", "Server=(localdb)\\mssqllocaldb;Database=LoanSharkTestDb;Trusted_Connection=True;MultipleActiveResultSets=true");
+        Environment.SetEnvironmentVariable("ConnectionStrings__LoanSharkDbContext", "Server=(localdb)\\mssqllocaldb;Database=LoanSharkTestDb;Trusted_Connection=True;MultipleActiveResultSets=true");
     }
 
     [Fact]
@@ -27,7 +28,7 @@ public class DatabaseIntegrationTests : IClassFixture<WebApplicationFactory<Prog
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    {"ConnectionStrings:sqldata", "Server=(localdb)\\mssqllocaldb;Database=LoanSharkTestDb;Trusted_Connection=True;MultipleActiveResultSets=true"}
+                    {"ConnectionStrings:LoanSharkDbContext", "Server=(localdb)\\mssqllocaldb;Database=LoanSharkTestDb;Trusted_Connection=True;MultipleActiveResultSets=true"}
                 });
             });
         });

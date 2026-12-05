@@ -2,7 +2,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var azureSqlDatabase = builder.AddAzureSqlServer("sql")
                      .RunAsContainer()
-                     .AddDatabase("sqldata");
+                     .AddDatabase("LoanSharkDbContext");
 
 var api = builder.AddProject<Projects.LoanShark_Api>("LoanShark-api")
                  .WithReference(azureSqlDatabase)

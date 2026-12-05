@@ -1,5 +1,5 @@
 using FluentValidation;
-using LoanShark.Api.Endpoints;
+using LoanShark.Api.Dtos;
 
 namespace LoanShark.Api.Validation;
 

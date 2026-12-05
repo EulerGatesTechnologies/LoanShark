@@ -1,11 +1,12 @@
+
+
+using LoanShark.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace LoanShark.Api.Entities;
+namespace LoanShark.Api.Infrastructure;
 
-public class LoanSharkDbContext : DbContext
+public class LoanSharkDbContext(DbContextOptions<LoanSharkDbContext> options) : DbContext(options)
 {
-    public LoanSharkDbContext(DbContextOptions<LoanSharkDbContext> options) : base(options) { }
-
     public DbSet<User> Users { get; set; }
     public DbSet<Wallet> Wallets { get; set; }
     public DbSet<LoanRequest> LoanRequests { get; set; }

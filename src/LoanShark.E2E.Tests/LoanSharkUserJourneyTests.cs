@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
 
-namespace LoanShark.E2E.Tests;
+namespace LoanShark.E2ETests;
 
 [Parallelizable(ParallelScope.Self)]
 [TestFixture]

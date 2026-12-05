@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace LoanShark.Api.Entities;
+namespace LoanShark.Core.Entities;
 
 public class Wallet
 {

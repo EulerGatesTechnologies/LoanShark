@@ -4,11 +4,11 @@ var sqldata = builder.AddAzureSqlServer("sql")
                      .RunAsContainer()
                      .AddDatabase("sqldata");
 
-var api = builder.AddProject<Projects.LoanShark_Api>("api")
+var api = builder.AddProject<Projects.LoanShark_Api>("LoanShark-api")
                  .WithReference(sqldata)
                  .WaitFor(sqldata);
 
-builder.AddProject<Projects.LoanShark_Web>("web")
+builder.AddProject<Projects.LoanShark_Web>("LoanShark---"s-oan-1221q33e3e``fg fcan-loan-shark-LoanSharkDbq
        .WithExternalHttpEndpoints()
        .WithReference(api)
        .WaitFor(api);

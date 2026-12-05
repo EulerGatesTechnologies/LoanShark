@@ -2,18 +2,17 @@ using System.Text;
 using LoanShark.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-
-using LoanShark.Api.Validation;
 using FluentValidation;
 using Microsoft.Data.SqlClient;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddSqlServerDbContext<LoanShark.Api.Entities.LoanSharkDbContext>("sqldata", settings =>
+
+builder.AddSqlServerDbContext<LoanShark.Api.Infrastructure.LoanSharkDbContext>("LoanSharkDbContext", settings =>
 {
     // Configure Entity Framework / SQL Client to use Entra ID / Default Azure Credential in deployed environments
-    SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryDefault, new Microsoft.Data.SqlClient.ActiveDirectoryAuthenticationProvider());
+    SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryDefault, new ActiveDirectoryAuthenticationProvider());
 });
 
 // Add services to the container.
@@ -48,11 +47,9 @@ app.MapOpenApi();
 // Auto-apply migrations/schema for both local and cloud environments
 try
 {
-    using (var scope = app.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<LoanShark.Api.Entities.LoanSharkDbContext>();
-        db.Database.EnsureCreated();
-    }
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<LoanShark.Api.Infrastructure.LoanSharkDbContext>();
+    db.Database.EnsureCreated();
 }
 catch (Exception ex)
 {

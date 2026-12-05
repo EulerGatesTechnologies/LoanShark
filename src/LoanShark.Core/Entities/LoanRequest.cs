@@ -1,4 +1,4 @@
-namespace LoanShark.Api.Entities;
+namespace LoanShark.Core.Entities;
 
 public class LoanRequest
 {

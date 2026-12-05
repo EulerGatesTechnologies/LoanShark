@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
-namespace LoanShark.IntegrationTests;
+namespace LoanShark.IntegrationTests.LoanShark.Api.Endpoints;
 
 public class LoanEndpointsTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {

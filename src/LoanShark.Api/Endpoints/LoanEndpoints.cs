@@ -14,13 +14,13 @@ public static class LoanEndpoints
             .WithTags("Loans")
             .RequireAuthorization();
 
-        group.MapPost("/", async (CreateLoanDto request, HttpContext context, LoanSharkDbContext db) =>
+        group.MapPost("/", async (CreateLoanDto request, HttpContext httpContext, LoanSharkDbContext loanSharkDbContext) =>
         {
-            var userIdStr = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userIdStr = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             if (!Guid.TryParse(userIdStr, out var userId)) return Results.Unauthorized();
 
-            var borrower = await db.Users.FindAsync(userId);
+            var borrower = await loanSharkDbContext.Users.FindAsync(userId);
 
             if (borrower is null) return Results.NotFound("Borrower not found.");
 
@@ -33,9 +33,9 @@ public static class LoanEndpoints
                 Status = LoanStatus.Pending
             };
 
-            db.LoanRequests.Add(loan);
+            loanSharkDbContext.LoanRequests.Add(loan);
 
-            await db.SaveChangesAsync();
+            await loanSharkDbContext.SaveChangesAsync();
 
             return Results.Created($"/api/loans/{loan.Id}", new LoanDto(loan.Id, loan.BorrowerId, loan.AmountRequested, loan.AmountFunded, loan.InterestRate, loan.TermDays, loan.Status.ToString()));
         });
@@ -46,20 +46,23 @@ public static class LoanEndpoints
                 .Where(l => l.Status == LoanStatus.Pending || l.Status == LoanStatus.Active)
                 .Select(l => new LoanDto(l.Id, l.BorrowerId, l.AmountRequested, l.AmountFunded, l.InterestRate, l.TermDays, l.Status.ToString()))
                 .ToListAsync();
+
             return Results.Ok(loans);
         });
 
         group.MapGet("/{id:guid}", async (Guid id, LoanSharkDbContext db) =>
         {
             var loan = await db.LoanRequests.FindAsync(id);
+
             if (loan is null) return Results.NotFound();
 
             return Results.Ok(new LoanDto(loan.Id, loan.BorrowerId, loan.AmountRequested, loan.AmountFunded, loan.InterestRate, loan.TermDays, loan.Status.ToString()));
         });
 
-        group.MapPost("/{id:guid}/fund", async (Guid id, FundLoanDto request, HttpContext context, LoanSharkDbContext db) =>
+        group.MapPost("/{id:guid}/fund", async (Guid id, FundLoanDto request, HttpContext httpContext, LoanSharkDbContext db) =>
         {
-            var lenderIdStr = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var lenderIdStr = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
             if (!Guid.TryParse(lenderIdStr, out var lenderId)) return Results.Unauthorized();
 
             var loan = await db.LoanRequests.Include(l => l.Investments).FirstOrDefaultAsync(l => l.Id == id);
@@ -103,6 +106,7 @@ public static class LoanEndpoints
                 Type = TransactionType.LoanFunding,
                 ReferenceId = loan.Id
             };
+
             db.LedgerTransactions.Add(transaction);
 
             if (loan.AmountFunded >= loan.AmountRequested)

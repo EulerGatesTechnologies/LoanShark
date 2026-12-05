@@ -10,14 +10,18 @@ public static class LoanEndpoints
 {
     public static void MapLoanEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/loans").WithTags("Loans").RequireAuthorization();
+        var group = app.MapGroup("/api/loans")
+            .WithTags("Loans")
+            .RequireAuthorization();
 
         group.MapPost("/", async (CreateLoanDto request, HttpContext context, LoanSharkDbContext db) =>
         {
             var userIdStr = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
             if (!Guid.TryParse(userIdStr, out var userId)) return Results.Unauthorized();
 
             var borrower = await db.Users.FindAsync(userId);
+
             if (borrower is null) return Results.NotFound("Borrower not found.");
 
             var loan = new LoanRequest
@@ -30,6 +34,7 @@ public static class LoanEndpoints
             };
 
             db.LoanRequests.Add(loan);
+
             await db.SaveChangesAsync();
 
             return Results.Created($"/api/loans/{loan.Id}", new LoanDto(loan.Id, loan.BorrowerId, loan.AmountRequested, loan.AmountFunded, loan.InterestRate, loan.TermDays, loan.Status.ToString()));

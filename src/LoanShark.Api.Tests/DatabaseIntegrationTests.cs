@@ -1,11 +1,10 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
-using LoanShark.Core.Entities;
 using Xunit;
 using LoanShark.Api.Infrastructure;
 
-namespace LoanShark.Api.Tests;
+namespace LoanShark.IntegrationTests;
 
 public class DatabaseIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
 {

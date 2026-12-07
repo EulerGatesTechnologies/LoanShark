@@ -1,8 +1,7 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 
-namespace LoanShark.Web.Services;
+namespace LoanShark.SharedUI.Services;
 
 public class JwtAuthenticationStateProvider(IJSRuntime jsRuntime) : AuthenticationStateProvider
 {
@@ -10,7 +9,7 @@ public class JwtAuthenticationStateProvider(IJSRuntime jsRuntime) : Authenticati
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-        try 
+        try
         {
             var token = await jsRuntime.InvokeAsync<string>("localStorage.getItem", "authToken");
 
@@ -27,7 +26,7 @@ public class JwtAuthenticationStateProvider(IJSRuntime jsRuntime) : Authenticati
 
             return new AuthenticationState(user);
         }
-        catch 
+        catch
         {
             CurrentToken = null;
             return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));

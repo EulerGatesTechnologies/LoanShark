@@ -40,13 +40,13 @@ public class LoanSharkDbContext(DbContextOptions<LoanSharkDbContext> options) : 
             .WithMany(u => u.LoanRequests)
             .HasForeignKey(lr => lr.BorrowerId)
             .OnDelete(DeleteBehavior.Restrict);
-            
+
         modelBuilder.Entity<LedgerTransaction>()
             .HasOne(lt => lt.FromWallet)
             .WithMany()
             .HasForeignKey(lt => lt.FromWalletId)
             .OnDelete(DeleteBehavior.Restrict);
-            
+
         modelBuilder.Entity<LedgerTransaction>()
             .HasOne(lt => lt.ToWallet)
             .WithMany()

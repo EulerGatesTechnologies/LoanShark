@@ -1,7 +1,3 @@
-using Microsoft.Playwright;
-using Microsoft.Playwright.NUnit;
-using NUnit.Framework;
-
 namespace LoanShark.E2ETests;
 
 [Parallelizable(ParallelScope.Self)]
@@ -21,8 +17,8 @@ public class LoanSharkUserJourneyTests : PageTest
     [Test]
     public async Task CompleteUserJourney_Register_Login_Borrow_Fund()
     {
-        await Task.Delay(2000); 
-        
+        await Task.Delay(2000);
+
         // 1. Visit homepage
         await Page.GotoAsync($"{_baseUrl}/");
 
@@ -31,21 +27,21 @@ public class LoanSharkUserJourneyTests : PageTest
 
         // 2. Register
         await Page.ClickAsync("text=Login");
-        
+
         await Page.Locator("fluent-text-field").Nth(0).Locator("input").FillAsync(email);
         await Page.Locator("fluent-text-field").Nth(1).Locator("input").FillAsync(password);
-        
+
         await Page.Locator("fluent-button:has-text('Register')").ClickAsync();
-        
+
         // Wait for redirect to home
         await Page.WaitForURLAsync(new System.Text.RegularExpressions.Regex($".*{_baseUrl.Replace("https://", "")}/?.*"), new() { Timeout = 10000 });
-        
+
         // Verify logged in
         // Let's go to Wallet to verify we can access protected page
         await Page.ClickAsync("text=Wallet");
         await Page.WaitForURLAsync(new System.Text.RegularExpressions.Regex($".*{_baseUrl.Replace("https://", "")}/wallet"), new() { Timeout = 10000 });
         await Expect(Page.Locator("h3:has-text('My Wallet')")).ToBeVisibleAsync(new() { Timeout = 10000 });
-        
+
         Assert.Pass();
     }
 }

@@ -1,7 +1,7 @@
 using LoanShark.Api.Infra;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace LoanShark.IntegrationTests;
@@ -33,16 +33,16 @@ public class DatabaseIntegrationTests : IClassFixture<WebApplicationFactory<Prog
         });
 
         using var scope = factory.Services.CreateScope();
-        
+
         // Act
         var dbContext = scope.ServiceProvider.GetService<LoanSharkDbContext>();
 
         // Assert
         Assert.NotNull(dbContext);
-        
+
         // Create the test DB if it doesn't exist
         dbContext.Database.EnsureCreated();
-        
+
         // Ensure the database is accessible
         var canConnect = dbContext.Database.CanConnect();
         Assert.True(canConnect);

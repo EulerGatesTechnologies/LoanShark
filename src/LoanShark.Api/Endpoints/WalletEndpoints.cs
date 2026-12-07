@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using LoanShark.Api.Dtos;
 using LoanShark.Api.Infra;
 using LoanShark.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace LoanShark.Api.Endpoints;
 

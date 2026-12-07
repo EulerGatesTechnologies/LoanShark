@@ -1,4 +1,6 @@
-namespace LoanShark.Web.Services;
+using System.Net.Http.Json;
+
+namespace LoanShark.SharedUI.Services;
 
 public class AuthService(HttpClient httpClient)
 {
@@ -9,7 +11,7 @@ public class AuthService(HttpClient httpClient)
             var response = await httpClient.PostAsJsonAsync("/api/users/register", new { Email = email, Password = password });
             if (response.IsSuccessStatusCode)
                 return (true, string.Empty);
-            
+
             var errorContent = await response.Content.ReadAsStringAsync();
             return (false, string.IsNullOrWhiteSpace(errorContent) ? $"API returned {response.StatusCode}" : errorContent);
         }
@@ -29,7 +31,7 @@ public class AuthService(HttpClient httpClient)
                 var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
                 return (result?.Token, string.Empty);
             }
-            
+
             var errorContent = await response.Content.ReadAsStringAsync();
             return (null, string.IsNullOrWhiteSpace(errorContent) ? $"API returned {response.StatusCode}" : errorContent);
         }

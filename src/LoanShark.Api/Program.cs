@@ -1,11 +1,11 @@
-using System.Text;
-using LoanShark.Api.Endpoints;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using FluentValidation;
+using LoanShark.Api.Endpoints;
 using LoanShark.Api.Infra;
 using LoanShark.ServiceDefaults;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Data.SqlClient;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 

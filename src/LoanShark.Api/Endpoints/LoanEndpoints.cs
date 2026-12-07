@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using LoanShark.Api.Dtos;
 using LoanShark.Api.Infra;
 using LoanShark.Core.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace LoanShark.Api.Endpoints;
 
@@ -69,7 +69,7 @@ public static class LoanEndpoints
             if (loan is null) return Results.NotFound("Loan not found.");
 
             if (loan.Status != LoanStatus.Pending) return Results.BadRequest("Loan is not pending funding.");
-            
+
             if (loan.BorrowerId == lenderId) return Results.BadRequest("You cannot fund your own loan.");
 
             var amountRemaining = loan.AmountRequested - loan.AmountFunded;

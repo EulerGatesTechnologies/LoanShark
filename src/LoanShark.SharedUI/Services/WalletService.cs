@@ -1,4 +1,6 @@
-namespace LoanShark.Web.Services;
+using System.Net.Http.Json;
+
+namespace LoanShark.SharedUI.Services;
 
 public class WalletService(HttpClient httpClient)
 {

@@ -1,13 +1,12 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using LoanShark.Api.Dtos;
 using LoanShark.Api.Infra;
+using LoanShark.Api.Validation;
 using LoanShark.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-
-using LoanShark.Api.Validation;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace LoanShark.Api.Endpoints;
 
@@ -26,7 +25,7 @@ public static class UserEndpoints
             var user = new User
             {
                 Email = request.Email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password), 
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
                 Wallet = new Wallet { Balance = 0 }
             };
 
@@ -70,8 +69,8 @@ public static class UserEndpoints
                 .Include(u => u.Wallet)
                 .FirstOrDefaultAsync(u => u.Id == id);
 
-            return user is not null 
-                ? Results.Ok(new UserDto(user.Id, user.Email, user.CreatedAt)) 
+            return user is not null
+                ? Results.Ok(new UserDto(user.Id, user.Email, user.CreatedAt))
                 : Results.NotFound();
 
         }).RequireAuthorization();

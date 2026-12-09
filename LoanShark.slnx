@@ -3,6 +3,7 @@
     <Project Path="src/LoanShark.Api/LoanShark.Api.csproj" />
     <Project Path="src/LoanShark.AppHost/LoanShark.AppHost.csproj" />
     <Project Path="src/LoanShark.Core/LoanShark.Core.csproj" Id="d61937ea-53a2-4ff2-9d97-7ce6685f961a" />
+    <Project Path="src/LoanShark.Interfaces/LoanShark.Interfaces.csproj" Id="10381c5b-954d-46e3-a675-8d88822f1129" />
     <Project Path="src/LoanShark.Maui/LoanShark.Maui.csproj">
       <Deploy Solution="Debug|*" />
     </Project>
@@ -13,5 +14,6 @@
   <Folder Name="/tests/">
     <Project Path="src/LoanShark.Api.Tests/LoanShark.IntegrationTests.csproj" />
     <Project Path="src/LoanShark.E2E.Tests/LoanShark.E2ETests.csproj" />
+    <Project Path="tests/PeerToPeerLending.Tests/LoanShark.UnitTests.csproj" />
   </Folder>
 </Solution>

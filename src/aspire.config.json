@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "PeerToPeerLending.AppHost/PeerToPeerLending.AppHost.csproj"
+  }
+}

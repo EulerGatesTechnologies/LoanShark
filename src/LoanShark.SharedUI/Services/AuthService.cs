@@ -1,8 +1,10 @@
 using System.Net.Http.Json;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace LoanShark.SharedUI.Services;
 
-public class AuthService(HttpClient httpClient)
+public class AuthService(HttpClient httpClient) : IAuthorizationService
 {
     public async Task<(bool Success, string ErrorMessage)> RegisterAsync(string email, string password)
     {
@@ -39,6 +41,16 @@ public class AuthService(HttpClient httpClient)
         {
             return (null, $"Network error: {ex.Message}");
         }
+    }
+
+    public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, string policyName)
+    {
+        throw new NotImplementedException();
     }
 }
 

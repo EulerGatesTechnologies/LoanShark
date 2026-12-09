@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+      - name: Install Android workload
+        run: dotnet workload install maui-android
+      - name: Install Windows workload
+        run: dotnet workload install maui-windows
+      - name: Test solution logic
+        run: dotnet test tests/PeerToPeerLending.Tests/PeerToPeerLending.Tests.csproj --configuration Release
+      - name: Build Android client
+        run: dotnet build src/PeerToPeerLending.Client/PeerToPeerLending.Client.csproj --configuration Release --framework net10.0-android -p:TargetFrameworks=net10.0-android
+      - name: Build Windows client
+        run: dotnet build src/PeerToPeerLending.Client/PeerToPeerLending.Client.csproj --configuration Release --framework net10.0-windows10.0.19041.0 -p:TargetFrameworks=net10.0-windows10.0.19041.0
+      - name: Publish API
+        run: dotnet publish src/PeerToPeerLending.Api/PeerToPeerLending.Api.csproj --configuration Release
+      - name: Local API smoke test
+        run: ./scripts/smoke-test.ps1
+        shell: pwsh

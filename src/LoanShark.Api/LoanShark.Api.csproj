@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LoanShark.Core\LoanShark.Core.csproj" />
+    <ProjectReference Include="..\LoanShark.Interfaces\LoanShark.Interfaces.csproj" />
     <ProjectReference Include="..\LoanShark.ServiceDefaults\LoanShark.ServiceDefaults.csproj" />
   </ItemGroup>
 

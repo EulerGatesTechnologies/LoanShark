@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.JavaScript;
 using LoanShark.Api.Dtos;
 using LoanShark.Api.Infra;
 using LoanShark.Core.Entities;
@@ -14,26 +15,30 @@ public static class LoanEndpoints
             .WithTags("Loans")
             .RequireAuthorization();
 
-        group.MapPost("/", async (CreateLoanDto request, HttpContext httpContext, LoanSharkDbContext loanSharkDbContext) =>
-        {
-            var userIdStr = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!Guid.TryParse(userIdStr, out var userId)) return Results.Unauthorized();
-
-            var borrower = await loanSharkDbContext.Users.FindAsync(userId);
-
-            if (borrower is null) return Results.NotFound("Borrower not found.");
-
-            var loan = new LoanRequest
+        group.MapPost("/",
+            async (CreateLoanDto request, HttpContext httpContext, LoanSharkDbContext loanSharkDbContext) =>
             {
-                BorrowerId = userId,
-                AmountRequested = request.Amount,
-                InterestRate = request.InterestRate,
-                TermDays = request.TermDays,
-                Status = LoanStatus.Pending
-            };
+                var userIdStr = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            loanSharkDbContext.LoanRequests.Add(loan);
+                if (!Guid.TryParse(userIdStr, out var userId)) return Results.Unauthorized();
+
+                var borrower = await loanSharkDbContext.Users.FindAsync(userId);
+
+                if (borrower is null) return Results.NotFound("Borrower not found.");
+
+                var loan = new LoanRequest
+
+                (borrower.Id,
+                    borrower.Id,
+                    amountRequested: borrower.AmountRequested,
+                    request.InterestRate,
+                    request.TermDays,
+                    "Durban",
+                    LoanStatus.Pending.ToString()
+                );
+
+
+        loanSharkDbContext.LoanRequests.Add(loan);
 
             await loanSharkDbContext.SaveChangesAsync();
 

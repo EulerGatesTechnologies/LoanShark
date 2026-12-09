@@ -1,71 +1,66 @@
-using FluentValidation;
-using LoanShark.Api.Endpoints;
-using LoanShark.Api.Infra;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using LoanShark.Api;
+using LoanShark.Interfaces;
 using LoanShark.ServiceDefaults;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Data.SqlClient;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.AddSqlServerDbContext<LoanSharkDbContext>("LoanSharkDbContext", settings =>
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+
+var entraTenantId = builder.Configuration["AzureAd:TenantId"];
+var entraClientId = builder.Configuration["AzureAd:ClientId"];
+var entraConfigured = !string.IsNullOrWhiteSpace(entraTenantId) &&
+    !string.IsNullOrWhiteSpace(entraClientId);
+if (!entraConfigured && !builder.Environment.IsDevelopment())
 {
-    // Configure Entity Framework / SQL Client to use Entra ID / Default Azure Credential in deployed environments
-    SqlAuthenticationProvider.SetProvider(SqlAuthenticationMethod.ActiveDirectoryDefault, new ActiveDirectoryAuthenticationProvider());
-});
+    throw new InvalidOperationException("Configure AzureAd:TenantId and AzureAd:ClientId before running outside Development.");
+}
 
-// Add services to the container.
-builder.Services.AddOpenApi();
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        var jwtSettings = builder.Configuration.GetSection("Jwt");
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtSettings["Key"] ?? throw new InvalidOperationException("JWT key not configured."))),
-            ValidateIssuer = true,
-            ValidIssuer = jwtSettings["Issuer"],
-            ValidateAudience = true,
-            ValidAudience = jwtSettings["Audience"],
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
-        };
-    });
-
-builder.Services.AddAuthorization();
+var storageAccountName = builder.Configuration["AZURE_STORAGE_ACCOUNT_NAME"];
+if (!string.IsNullOrWhiteSpace(storageAccountName))
+{
+    builder.Services.AddSingleton<ILendingStore>(_ => new AzureTableLendingStore(storageAccountName));
+}
+else
+{
+    var dataPath = Environment.GetEnvironmentVariable("LENDING_DATA_PATH")
+        ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "lending.json");
+    builder.Services.AddSingleton<ILendingStore>(_ => new FileLendingStore(dataPath));
+}
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-app.UseDeveloperExceptionPage();
-app.MapOpenApi();
-
-// Auto-apply migrations/schema for both local and cloud environments
-try
+app.MapDefaultEndpoints();
+if (entraConfigured)
 {
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<LoanSharkDbContext>();
-    db.Database.EnsureCreated();
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"Database creation failed: {ex}");
+    app.UseAuthentication();
+    app.UseAuthorization();
 }
 
-app.UseHttpsRedirection();
+app.MapGet("/api/health/live", () => Results.Ok(new { status = "healthy" }));
+app.MapGet("/api/health", async (ILendingStore store, ILogger<Program> logger) =>
+{
+    try
+    {
+        await store.CheckHealthAsync();
+        return Results.Ok(new { status = "ready", product = "PeerToPeerLending" });
+    }
+    catch (Exception exception)
+    {
+        logger.LogError(exception, "The lending storage readiness check failed.");
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
-app.UseAuthentication();
-app.UseAuthorization();
-
-app.MapUserEndpoints();
-app.MapLoanEndpoints();
-app.MapWalletEndpoints();
+var api = app.MapGroup("/api");
+if (entraConfigured)
+{
+    api.RequireAuthorization();
+}
 
 app.Run();
 

@@ -1,4 +1,5 @@
-﻿using LoanShark.Web.Services;
+﻿using LoanShark.SharedUI.Services;
+using LoanShark.Web.Services;
 
 namespace LoanShark.Maui;
 

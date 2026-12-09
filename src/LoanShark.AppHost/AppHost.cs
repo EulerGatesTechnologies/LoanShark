@@ -16,6 +16,7 @@ builder.AddProject<Projects.LoanShark_Web>("LoanShark-web")
        .WithReference(api)
        .WaitFor(api);
 
+
 if (builder.ExecutionContext.IsRunMode)
 {
     builder.AddExecutable("maui-windows", "dotnet", "../LoanShark.Maui", "run", "-f", "net10.0-windows10.0.19041.0")

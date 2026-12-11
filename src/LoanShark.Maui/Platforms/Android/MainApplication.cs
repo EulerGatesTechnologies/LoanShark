@@ -1,4 +1,7 @@
-﻿namespace LoanShark.Maui;
+﻿using Android.App;
+using Android.Runtime;
+
+namespace LoanShark.Maui;
 
 [Application]
 public class MainApplication : MauiApplication

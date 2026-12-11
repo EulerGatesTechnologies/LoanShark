@@ -6,7 +6,7 @@ using LoanShark.Interfaces;
 
 namespace LoanShark.SharedUI.Services;
 
-public sealed class LendingApiClient : ILendingApiClient
+public sealed class LendingApiClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -28,51 +28,5 @@ public sealed class LendingApiClient : ILendingApiClient
             ? localApiUrl
             : EntraSettings.ApiBaseUrl;
         _httpClient = new HttpClient { BaseAddress = new Uri(apiUrl), Timeout = TimeSpan.FromSeconds(20) };
-    }
-
-    public async Task<T> GetAsync<T>(string path)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        using var response = await SendAsync(request);
-        return await ReadResponseAsync<T>(response);
-    }
-
-    public async Task<T> PostAsync<T>(string path, object payload)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path)
-        {
-            Content = JsonContent.Create(payload, options: JsonOptions)
-        };
-        using var response = await SendAsync(request);
-        return await ReadResponseAsync<T>(response);
-    }
-
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
-    {
-        if (_auth.IsConfigured)
-        {
-            var token = await _auth.GetAccessTokenAsync();
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                throw new InvalidOperationException("Sign in with Microsoft before using PeerToPeerLending.");
-            }
-
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
-
-        return await _httpClient.SendAsync(request);
-    }
-
-    private static async Task<T> ReadResponseAsync<T>(HttpResponseMessage response)
-    {
-        if (!response.IsSuccessStatusCode)
-        {
-            var detail = await response.Content.ReadAsStringAsync();
-            throw new InvalidOperationException(
-                string.IsNullOrWhiteSpace(detail) ? response.ReasonPhrase : detail);
-        }
-
-        return await response.Content.ReadFromJsonAsync<T>(JsonOptions)
-            ?? throw new InvalidOperationException("The API returned an empty response.");
     }
 }

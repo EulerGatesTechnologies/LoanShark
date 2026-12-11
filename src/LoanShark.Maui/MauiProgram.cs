@@ -1,4 +1,7 @@
 ﻿using LoanShark.SharedUI.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.FluentUI.AspNetCore.Components;
 
 namespace LoanShark.Maui;
 

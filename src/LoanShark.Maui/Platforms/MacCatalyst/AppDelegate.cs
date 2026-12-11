@@ -1,4 +1,6 @@
-﻿namespace LoanShark.Maui;
+﻿using Foundation;
+
+namespace LoanShark.Maui;
 
 [Register("AppDelegate")]
 public class AppDelegate : MauiUIApplicationDelegate

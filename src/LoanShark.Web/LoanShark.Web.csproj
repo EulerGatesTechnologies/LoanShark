@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LoanShark.ServiceDefaults\LoanShark.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\LoanShark.SharedUI\LoanShark.SharedUI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

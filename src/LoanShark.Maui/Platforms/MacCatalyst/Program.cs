@@ -1,4 +1,6 @@
-﻿namespace LoanShark.Maui;
+﻿using UIKit;
+
+namespace LoanShark.Maui;
 
 public class Program
 {

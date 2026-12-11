@@ -1,3 +1,4 @@
+using LoanShark.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Identity.Client;
 

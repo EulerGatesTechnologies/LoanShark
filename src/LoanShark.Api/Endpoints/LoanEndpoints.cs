@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices.JavaScript;
 using LoanShark.Api.Dtos;
 using LoanShark.Api.Infra;
 using LoanShark.Core.Entities;
@@ -15,45 +14,6 @@ public static class LoanEndpoints
             .WithTags("Loans")
             .RequireAuthorization();
 
-        group.MapPost("/",
-            async (CreateLoanDto request, HttpContext httpContext, LoanSharkDbContext loanSharkDbContext) =>
-            {
-                var userIdStr = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-                if (!Guid.TryParse(userIdStr, out var userId)) return Results.Unauthorized();
-
-                var borrower = await loanSharkDbContext.Users.FindAsync(userId);
-
-                if (borrower is null) return Results.NotFound("Borrower not found.");
-
-                var loan = new LoanRequest
-
-                (borrower.Id,
-                    borrower.Id,
-                    amountRequested: borrower.AmountRequested,
-                    request.InterestRate,
-                    request.TermDays,
-                    "Durban",
-                    LoanStatus.Pending.ToString()
-                );
-
-
-        loanSharkDbContext.LoanRequests.Add(loan);
-
-            await loanSharkDbContext.SaveChangesAsync();
-
-            return Results.Created($"/api/loans/{loan.Id}", new LoanDto(loan.Id, loan.BorrowerId, loan.AmountRequested, loan.AmountFunded, loan.InterestRate, loan.TermDays, loan.Status.ToString()));
-        });
-
-        group.MapGet("/", async (LoanSharkDbContext db) =>
-        {
-            var loans = await db.LoanRequests
-                .Where(l => l.Status == LoanStatus.Pending || l.Status == LoanStatus.Active)
-                .Select(l => new LoanDto(l.Id, l.BorrowerId, l.AmountRequested, l.AmountFunded, l.InterestRate, l.TermDays, l.Status.ToString()))
-                .ToListAsync();
-
-            return Results.Ok(loans);
-        });
 
         group.MapGet("/{id:guid}", async (Guid id, LoanSharkDbContext db) =>
         {

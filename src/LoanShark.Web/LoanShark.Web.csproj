@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <ProjectReference Include="..\LoanShark.SharedUI\LoanShark.SharedUI.csproj" />
     <ProjectReference Include="..\LoanShark.ServiceDefaults\LoanShark.ServiceDefaults.csproj" />
   </ItemGroup>
 

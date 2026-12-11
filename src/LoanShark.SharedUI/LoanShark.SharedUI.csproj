@@ -21,15 +21,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.7" />
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageReference Include="Microsoft.Identity.Client" Version="4.83.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\LoanShark.Interfaces\LoanShark.Interfaces.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Dtos\NewFolder\" />
   </ItemGroup>
 
 </Project>

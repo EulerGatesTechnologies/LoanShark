@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
+    <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\..\LoanShark\src\LoanShark.ServiceDefaults\LoanShark.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\PeerToPeerLending.Core\PeerToPeerLending.Core.csproj" />
+  </ItemGroup>
+
+</Project>

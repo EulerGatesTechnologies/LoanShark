@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
+    <PackageReference Include="Azure.Data.Tables" Version="12.9.1" />
+    <PackageReference Include="Azure.Identity" Version="1.13.2" />
+    <PackageReference Include="Microsoft.Identity.Web" Version="3.8.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
+    <ProjectReference Include="..\PeerToPeerLending.Core\PeerToPeerLending.Core.csproj" />
+    <ProjectReference Include="..\PeerToPeerLending.Web\PeerToPeerLending.Web.csproj" />
+  </ItemGroup>
+
+  <Target Name="PublishWebAssemblyClientAssets" AfterTargets="Publish">
+    <PropertyGroup>
+      <_WebAssemblyPublishDir>$(MSBuildProjectDirectory)\obj\$(Configuration)\$(TargetFramework)\web-publish\</_WebAssemblyPublishDir>
+    </PropertyGroup>
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)\..\PeerToPeerLending.Web\PeerToPeerLending.Web.csproj&quot; --configuration &quot;$(Configuration)&quot; --output &quot;$(_WebAssemblyPublishDir)&quot;" />
+    <ItemGroup>
+      <_PublishedWebAssemblyAsset Include="$(_WebAssemblyPublishDir)wwwroot\**\*" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(_PublishedWebAssemblyAsset)"
+      DestinationFiles="@(_PublishedWebAssemblyAsset->'$(PublishDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

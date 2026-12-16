@@ -1,0 +1,1105 @@
+@page "/"
+@implements IAsyncDisposable
+@inject IAuthenticationService Authentication
+@inject ILendingWorkspace Data
+@inject IJSRuntime JS
+
+<PageTitle>PeerToPeerLending</PageTitle>
+
+<main class="shell" lang="@Language">
+    <header class="masthead">
+        <div class="brand-lockup">
+            <img class="brand-logo" src="_content/PeerToPeerLending.UI/egt-logo.png" alt="@T("companyLogo")" />
+            <div>
+                <h1>PeerToPeerLending</h1>
+                <p class="intro">@T("intro")</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="language-switch" role="group" aria-label="@T("language")">
+                <FluentButton Type="ButtonType.Button" Appearance="@(Language == "en" ? ButtonAppearance.Primary : ButtonAppearance.Outline)" OnClick="@SetEnglish">English</FluentButton>
+                <FluentButton Type="ButtonType.Button" Appearance="@(Language == "zu" ? ButtonAppearance.Primary : ButtonAppearance.Outline)" OnClick="@SetZulu">isiZulu</FluentButton>
+            </div>
+            @if (Authentication.IsConfigured)
+            {
+                @if (Authentication.IsSignedIn)
+                {
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@SignOut">@T("signOut")</FluentButton>
+                }
+                else
+                {
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@SignIn" Disabled="@IsBusy">@T("signIn")</FluentButton>
+                }
+            }
+            else
+            {
+                <span class="auth-mode">@T("localDemo")</span>
+            }
+        </div>
+    </header>
+
+    <nav class="primary-nav" aria-label="@T("mainNavigation")">
+        <FluentButton Type="ButtonType.Button" Appearance="@(CurrentView == "marketplace" ? ButtonAppearance.Primary : ButtonAppearance.Outline)" OnClick="@(() => SetView("marketplace"))">@T("findLender")</FluentButton>
+        <FluentButton Type="ButtonType.Button" Appearance="@(CurrentView == "lend" ? ButtonAppearance.Primary : ButtonAppearance.Outline)" OnClick="@(() => SetView("lend"))">@T("offerTitle")</FluentButton>
+        <FluentButton Type="ButtonType.Button" Appearance="@(CurrentView == "activity" ? ButtonAppearance.Primary : ButtonAppearance.Outline)" OnClick="@(() => SetView("activity"))">@T("activityNav")</FluentButton>
+        <FluentButton Type="ButtonType.Button" Appearance="@(CurrentView == "account" ? ButtonAppearance.Primary : ButtonAppearance.Outline)" OnClick="@(() => SetView("account"))">@T("accountNav")</FluentButton>
+    </nav>
+
+    <div class="status-row">
+        <aside class="notice demo-notice" role="note">
+            <strong>@T("demoOnly")</strong> @T("demoNotice")
+        </aside>
+        <aside class="connection-banner @(Data.IsOnline ? "online" : "offline")" role="status" aria-live="polite">
+            <span class="connection-indicator" aria-hidden="true"></span>
+            <span>@(Data.IsOnline ? T("lastSynced") : T("offlineStatus"))</span>
+            @if (Data.PendingCount > 0)
+            {
+                <span>@T("pendingChanges"): @Data.PendingCount</span>
+            }
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@SyncNow" Disabled="@IsBusy">@T("syncNow")</FluentButton>
+        </aside>
+    </div>
+    <aside class="notice community-policy" role="note">
+        <strong>@T("communityRatePolicy")</strong> @T("communityRatePolicyDetail")
+    </aside>
+
+    @if (!Authentication.IsConfigured)
+    {
+        <p class="auth-explainer">@T("localDemoDetails")</p>
+    }
+    @if (!Authentication.IsSignedIn && Authentication.IsConfigured)
+    {
+        <section class="sign-in-panel" aria-labelledby="sign-in-heading">
+            <div>
+                <h2 id="sign-in-heading">@T("secureAccess")</h2>
+                <p>@T("signInDescription")</p>
+                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@SignIn" Disabled="@IsBusy">@T("signIn")</FluentButton>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(DeviceCodeMessage))
+            {
+                <p class="device-code" role="status" aria-live="polite">
+                    @DeviceCodeMessage
+                    <br />
+                    <a href="@DeviceCodeUrl" target="_blank" rel="noopener noreferrer">@T("openSignInPage")</a>
+                    <strong class="user-code">@DeviceUserCode</strong>
+                </p>
+            }
+        </section>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <p class="feedback @(MessageIsError ? "feedback-error" : "feedback-success")" role="@(MessageIsError ? "alert" : "status")" aria-live="@(MessageIsError ? "assertive" : "polite")">@Message</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Data.SyncError))
+    {
+        <p class="feedback feedback-error" role="alert">@T("syncProblem"): @Data.SyncError</p>
+    }
+
+    @if (!Authentication.IsConfigured || Authentication.IsSignedIn)
+    {
+    @if (CurrentView == "marketplace")
+    {
+        <section class="marketplace-hero" aria-labelledby="marketplace-heading">
+            <div>
+                <h2 id="marketplace-heading">@T("marketplaceTitle")</h2>
+                <p>@T("marketplaceDescription")</p>
+            </div>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@(() => SetView("lend"))">@T("publishOffer")</FluentButton>
+        </section>
+
+        <section class="marketplace-section" aria-labelledby="lenders-heading">
+            <div class="section-heading">
+                <div>
+                    <h2 id="lenders-heading">@T("lendersAvailable"): @PublicOffers.Count</h2>
+                    <p>@T("publicOffersDescription")</p>
+                </div>
+                <FluentTextInput Id="marketplace-search" Label="@T("searchMarketplace")" @bind-Value="MarketplaceSearch" />
+                <FluentSelect TOption="string" TValue="string" Label="@T("sortOffers")" @bind-Value="SortOrder">
+                    <FluentOptionString Value="rate">@T("lowestRate")</FluentOptionString>
+                    <FluentOptionString Value="amount">@T("largestAmount")</FluentOptionString>
+                </FluentSelect>
+            </div>
+            @if (FilteredPublicOffers.Count > 0)
+            {
+                <div class="offer-list">
+                    @foreach (var offer in FilteredPublicOffers)
+                    {
+                        <article class="offer-card">
+                            <div class="offer-person">
+                                <span class="person-avatar" aria-hidden="true">@Initials(offer.PublicLenderName!)</span>
+                                <div>
+                                    <h3>@offer.PublicLenderName</h3>
+                                    <p>@offer.Region</p>
+                                </div>
+                                @if (offer.Id.StartsWith("sample-", StringComparison.Ordinal))
+                                {
+                                    <span class="sample-badge">@T("sampleListing")</span>
+                                }
+                            </div>
+                            <div class="offer-terms">
+                                <div><strong>@offer.Amount.ToString("C0", CultureInfo.GetCultureInfo("en-ZA"))</strong><span>@T("availableAmount")</span></div>
+                                <div><strong>@offer.AnnualRatePercent.ToString("0.##")%</strong><span>@T("ratePerYear")</span></div>
+                                <div><strong>@offer.MaximumTermMonths</strong><span>@T("maxTerm")</span></div>
+                            </div>
+                            <p class="offer-purpose">@offer.Purpose</p>
+                            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@(() => StartRequestForOffer(offer))">@T("useOfferTerms")</FluentButton>
+                        </article>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <h3>@(PublicOffers.Count == 0 ? T("noPublicOffers") : T("noOffersMatchSearch"))</h3>
+                    <p>@T("noPublicOffersDescription")</p>
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@(() => SetView("lend"))">@T("publishOffer")</FluentButton>
+                </div>
+            }
+        </section>
+
+        <section class="work-panel" aria-labelledby="request-heading">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="request-heading">@T("requestTitle")</h2>
+                    <p>@T("requestDescription")</p>
+                </div>
+                @if (BorrowerProfiles.Count == 0)
+                {
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@(() => SetView("account"))">@T("createProfile")</FluentButton>
+                }
+            </div>
+            @if (BorrowerProfiles.Count > 0)
+            {
+                <div class="form-grid">
+                    <FluentSelect TOption="string" TValue="string" Label="@T("borrowerProfile")" @bind-Value="SelectedBorrowerId">
+                        @foreach (var profile in BorrowerProfiles)
+                        {
+                            <FluentOptionString Value="@profile.Id">@ProfileOptionText(profile)</FluentOptionString>
+                        }
+                    </FluentSelect>
+                    <FluentTextInput Id="request-amount" Label="@T("amount")" TextInputType="TextInputType.Number" min="100" max="100000" step="100" @bind-Value="RequestAmountInput" />
+                    <FluentTextInput Id="request-rate" Label="@T("maxRate")" TextInputType="TextInputType.Number" min="0" max="@LendingPolicy.MaximumAnnualRatePercent" step="0.5" @bind-Value="RequestRateInput" />
+                    <FluentTextInput Id="request-term" Label="@T("term")" TextInputType="TextInputType.Number" min="1" max="120" step="1" @bind-Value="RequestTermInput" />
+                    <FluentTextInput Id="request-region" Label="@T("region")" @bind-Value="RequestRegion" MaxLength="100" />
+                    <FluentTextInput Id="request-purpose" Label="@T("purpose")" @bind-Value="RequestPurpose" MaxLength="100" />
+                </div>
+                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@CreateRequest" Disabled="@IsBusy">@T("findMatches")</FluentButton>
+            }
+            else
+            {
+                <div class="empty-inline">
+                    <p>@T("registerBorrowerFirst")</p>
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@(() => SetView("account"))">@T("createProfile")</FluentButton>
+                </div>
+            }
+        </section>
+
+        @if (HasSearchedMatches)
+        {
+            <section class="matches-section" aria-labelledby="matches-heading">
+                <h2 id="matches-heading">@T("yourMatches")</h2>
+                @if (!Data.IsOnline || Data.PendingCount > 0)
+                {
+                    <p class="muted" role="note">@T("staleMatches")</p>
+                }
+                @if (Matches.Count > 0)
+                {
+                    <ol class="match-list">
+                        @foreach (var match in Matches)
+                        {
+                            var matchedOffer = Offers.FirstOrDefault(offer => offer.Id == match.OfferId);
+                            <li class="match-card">
+                                <div class="match-summary">
+                                    <span class="match-lender">@(matchedOffer?.PublicLenderName ?? T("privateLender"))</span>
+                                    <strong>@T("matchAmount"): @match.MatchedAmount.ToString("C0", CultureInfo.GetCultureInfo("en-ZA"))</strong>
+                                    <p>@T("rate"): @match.AnnualRatePercent.ToString("0.##")% @T("perYear")</p>
+                                </div>
+                                <ul class="reasons">
+                                    @foreach (var reason in match.Reasons)
+                                    {
+                                        <li>@ReasonText(reason)</li>
+                                    }
+                                </ul>
+                            </li>
+                        }
+                    </ol>
+                }
+                else
+                {
+                    <p class="empty-inline">@T("noMatches")</p>
+                }
+                <p class="muted">@T("matchingDisclaimer")</p>
+            </section>
+        }
+    }
+
+    @if (CurrentView == "lend")
+    {
+        <section class="page-intro">
+            <h2>@T("offerTitle")</h2>
+            <p>@T("offerDescription")</p>
+        </section>
+        <section class="work-panel" aria-labelledby="offer-heading">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="offer-heading">@T("createOffer")</h2>
+                    <p>@T("offerTermsNotice")</p>
+                </div>
+                @if (LenderProfiles.Count == 0)
+                {
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@(() => SetView("account"))">@T("createProfile")</FluentButton>
+                }
+            </div>
+            @if (LenderProfiles.Count > 0)
+            {
+                <div class="form-grid">
+                    <FluentSelect TOption="string" TValue="string" Label="@T("lenderProfile")" @bind-Value="SelectedLenderId">
+                        @foreach (var profile in LenderProfiles)
+                        {
+                            <FluentOptionString Value="@profile.Id">@ProfileOptionText(profile)</FluentOptionString>
+                        }
+                    </FluentSelect>
+                    <FluentTextInput Id="offer-amount" Label="@T("amount")" TextInputType="TextInputType.Number" min="100" max="100000" step="100" @bind-Value="OfferAmountInput" />
+                    <FluentTextInput Id="offer-rate" Label="@T("annualRate")" TextInputType="TextInputType.Number" min="0" max="@LendingPolicy.MaximumAnnualRatePercent" step="0.5" @bind-Value="OfferRateInput" />
+                    <FluentTextInput Id="offer-term" Label="@T("maxTerm")" TextInputType="TextInputType.Number" min="1" max="120" step="1" @bind-Value="OfferTermInput" />
+                    <FluentTextInput Id="offer-region" Label="@T("region")" @bind-Value="OfferRegion" MaxLength="100" />
+                    <FluentTextInput Id="offer-purpose" Label="@T("purpose")" @bind-Value="OfferPurpose" MaxLength="100" />
+                    <FluentTextInput Id="offer-public-name" Label="@T("publicNameLabel")" @bind-Value="PublicLenderName" MaxLength="100" />
+                </div>
+                <p class="field-help">@T("publicNameHelp")</p>
+                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@CreateOffer" Disabled="@IsBusy">@T("publishOffer")</FluentButton>
+            }
+            else
+            {
+                <div class="empty-inline">
+                    <p>@T("registerLenderFirst")</p>
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@(() => SetView("account"))">@T("createProfile")</FluentButton>
+                </div>
+            }
+        </section>
+    }
+
+    @if (CurrentView == "activity")
+    {
+        <section class="page-intro">
+            <h2>@T("activityNav")</h2>
+            <p>@T("activityDescription")</p>
+        </section>
+        <div class="activity-grid">
+            <section class="work-panel" aria-labelledby="my-requests-heading">
+                <h2 id="my-requests-heading">@T("yourRequests")</h2>
+                @if (MyRequests.Count == 0)
+                {
+                    <p class="empty-inline">@T("emptyRequests")</p>
+                }
+                else
+                {
+                    <ul class="activity-list">
+                        @foreach (var request in MyRequests)
+                        {
+                            <li>
+                                <div><strong>@RequestOptionText(request)</strong><span>@request.Region · @request.TermMonths @T("months")</span></div>
+                                <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@(() => ShowMatchesForRequest(request.Id))">@T("viewMatches")</FluentButton>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+            <section class="work-panel" aria-labelledby="my-offers-heading">
+                <div class="panel-heading">
+                    <h2 id="my-offers-heading">@T("yourOffers")</h2>
+                    <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Outline" OnClick="@(() => SetView("lend"))">@T("publishOffer")</FluentButton>
+                </div>
+                @if (MyOffers.Count == 0)
+                {
+                    <p class="empty-inline">@T("emptyOffers")</p>
+                }
+                else
+                {
+                    <ul class="activity-list">
+                        @foreach (var offer in MyOffers)
+                        {
+                            <li>
+                                <div><strong>@offer.Amount.ToString("C0", CultureInfo.GetCultureInfo("en-ZA")) · @offer.AnnualRatePercent.ToString("0.##")%</strong><span>@offer.Region · @offer.Purpose</span></div>
+                                <span class="listing-status">@(string.IsNullOrWhiteSpace(offer.PublicLenderName) ? T("privateOffer") : T("publicOffer"))</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    }
+
+    @if (CurrentView == "account")
+    {
+        <section class="page-intro">
+            <h2>@T("accountNav")</h2>
+            <p>@(Authentication.IsConfigured ? T("signedIn") : T("localDemoDetails"))</p>
+        </section>
+        <section class="work-panel" aria-labelledby="profile-heading">
+            <h2 id="profile-heading">@T("registerTitle")</h2>
+            <p>@T("registerDescription")</p>
+            <div class="form-grid">
+                <FluentTextInput Id="full-name" Label="@T("fullName")" @bind-Value="FullName" MaxLength="100" AutoComplete="name" />
+                <FluentSelect TOption="string" TValue="string" Label="@T("role")" @bind-Value="Role">
+                    <FluentOptionString Value="Borrower">@T("borrower")</FluentOptionString>
+                    <FluentOptionString Value="Lender">@T("lender")</FluentOptionString>
+                </FluentSelect>
+                <FluentTextInput Id="profile-region" Label="@T("region")" @bind-Value="Region" MaxLength="100" AutoComplete="address-level1" />
+            </div>
+            <FluentButton Type="ButtonType.Button" Appearance="ButtonAppearance.Primary" OnClick="@Register" Disabled="@IsBusy">@T("register")</FluentButton>
+        </section>
+        <section class="work-panel" aria-labelledby="profiles-heading">
+            <h2 id="profiles-heading">@T("registeredProfiles"): @MyProfiles.Count</h2>
+            @if (MyProfiles.Count == 0)
+            {
+                <p class="empty-inline">@T("noProfiles")</p>
+            }
+            else
+            {
+                <ul class="activity-list">
+                    @foreach (var profile in MyProfiles)
+                    {
+                        <li><div><strong>@profile.FullName</strong><span>@(profile.Role == ParticipantRole.Lender ? T("lender") : T("borrower")) · @profile.Region</span></div></li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+    }
+
+    <footer>
+        <p>@T("footer")</p>
+        <p>@T("languageNote")</p>
+        <p class="powered-by">Powered by <strong>EulerGates Technologies</strong></p>
+    </footer>
+</main>
+
+@code {
+    private static readonly IReadOnlyDictionary<string, string> English = new Dictionary<string, string>
+    {
+        ["companyLogo"] = "EulerGates Technologies logo",
+        ["intro"] = "People can share loan offers and requests, then see which offers fit.",
+        ["language"] = "Choose language",
+        ["demoOnly"] = "Demonstration only.",
+        ["demoNotice"] = "Listings marked as samples are fictional. No money moves here; a match is not a loan approval or financial advice.",
+        ["matchAmount"] = "Possible amount",
+        ["rate"] = "Offer rate",
+        ["perYear"] = "per year",
+        ["noMatches"] = "No matching offers yet. Try changing the sample or add an offer.",
+        ["registerTitle"] = "Create a profile",
+        ["registerDescription"] = "Choose whether you want to lend or request a loan.",
+        ["fullName"] = "Your name",
+        ["role"] = "I want to",
+        ["borrower"] = "Request a loan",
+        ["lender"] = "Offer a loan",
+        ["region"] = "Town or area",
+        ["register"] = "Save profile",
+        ["registeredProfiles"] = "Profiles",
+        ["connectionError"] = "Could not reach the API. Start the API and try again.",
+        ["fieldRequired"] = "Please enter the required information.",
+        ["invalidNumbers"] = "Enter a valid amount, rate, and whole-number term.",
+        ["secureAccess"] = "Secure sign-in",
+        ["signedIn"] = "You are signed in with Microsoft Entra.",
+        ["signInDescription"] = "Sign in with your pilot account to continue.",
+        ["signIn"] = "Sign in with Microsoft",
+        ["signOut"] = "Sign out",
+        ["openSignInPage"] = "Open Microsoft's sign-in page",
+        ["requestTitle"] = "Ask for a loan",
+        ["requestDescription"] = "A request is used to calculate possible matches in this demo. It does not contact a lender.",
+        ["borrowerProfile"] = "Borrower profile",
+        ["amount"] = "Amount (ZAR)",
+        ["maxRate"] = "Highest rate you would consider (%)",
+        ["term"] = "Loan length (months)",
+        ["purpose"] = "What is it for?",
+        ["offerTitle"] = "Offer to lend",
+        ["offerDescription"] = "Enter the offer terms you want the matcher to compare.",
+        ["lenderProfile"] = "Lender profile",
+        ["annualRate"] = "Yearly rate (%)",
+        ["maxTerm"] = "Longest loan length (months)",
+        ["createOffer"] = "Save loan offer",
+        ["footer"] = "PeerToPeerLending feasibility MVP — not a financial service.",
+        ["languageNote"] = "isiZulu wording is an MVP translation and needs review by fluent speakers before public use.",
+        ["communityRatePolicy"] = "Community protection rule.",
+        ["communityRatePolicyDetail"] = $"Offers above {LendingPolicy.MaximumAnnualRatePercent}% per year cannot be published or matched. This is a temporary product limit, not a legal rate cap.",
+        ["offlineStatus"] = "Offline mode: saved securely on this device; sync when connected.",
+        ["pendingChanges"] = "Changes waiting to sync",
+        ["syncNow"] = "Sync now",
+        ["lastSynced"] = "Your information is up to date.",
+        ["syncProblem"] = "A change needs attention and remains saved on this device.",
+        ["yourRequests"] = "Your saved loan requests",
+        ["staleMatches"] = "These possible matches use saved offers and may be out of date until sync finishes.",
+        ["localStorageError"] = "Could not read or save this device's offline copy.",
+        ["mainNavigation"] = "Main navigation",
+        ["findLender"] = "Find a lender",
+        ["activityNav"] = "My activity",
+        ["accountNav"] = "My profile",
+        ["localDemo"] = "Local demo · no account sign-in",
+        ["localDemoDetails"] = "This is a shared local demo, not a private account. Profiles and activity are stored for this demo only.",
+        ["marketplaceTitle"] = "Find a lending offer",
+        ["marketplaceDescription"] = "Compare terms shared by people in the community. A listing is an expression of interest, not a confirmed loan.",
+        ["publishOffer"] = "Offer to lend",
+        ["lendersAvailable"] = "Public offers",
+        ["publicOffersDescription"] = "Only offers with a lender display name are shown here. No private borrower profiles are listed.",
+        ["searchMarketplace"] = "Search name, area or purpose",
+        ["sortOffers"] = "Sort offers",
+        ["lowestRate"] = "Lowest rate",
+        ["largestAmount"] = "Largest amount",
+        ["availableAmount"] = "available",
+        ["ratePerYear"] = "per year",
+        ["useOfferTerms"] = "Use these terms",
+        ["noPublicOffers"] = "No public offers yet",
+        ["noOffersMatchSearch"] = "No offers match your search",
+        ["noPublicOffersDescription"] = "Lenders can choose to publish a display name with their offer. Private offers can still be considered by the matcher.",
+        ["createProfile"] = "Create a profile",
+        ["registerBorrowerFirst"] = "Create a borrower profile on this device to make a loan request.",
+        ["registerLenderFirst"] = "Create a lender profile on this device before publishing an offer.",
+        ["findMatches"] = "Save request and find possible matches",
+        ["yourMatches"] = "Possible matches",
+        ["privateLender"] = "Lender name not shared",
+        ["matchingDisclaimer"] = "Matches compare stated amount, rate, term, area and purpose only. They are not credit, affordability or approval decisions, and do not contact lenders.",
+        ["offerTermsNotice"] = "Set the amount, rate, term and purpose you are willing to discuss. No loan is accepted or funded here.",
+        ["publicNameLabel"] = "Display name for public listing (optional)",
+        ["publicNameHelp"] = "Entering a name gives consent to show it beside this offer. Leave blank to keep the offer off the public directory; it may still be used by the matcher.",
+        ["activityDescription"] = "Review the requests and offers saved in this demo.",
+        ["yourOffers"] = "Your offers",
+        ["emptyRequests"] = "No loan requests saved yet.",
+        ["emptyOffers"] = "No offers saved yet.",
+        ["months"] = "months",
+        ["viewMatches"] = "View matches",
+        ["privateOffer"] = "Not in public directory",
+        ["publicOffer"] = "Public listing",
+        ["noProfiles"] = "No profiles saved on this device yet.",
+        ["sampleListing"] = "Demo sample",
+        ["possibleMatchesReady"] = "Possible matches are shown below.",
+        ["offerTermsCopied"] = "Offer terms added to your request. Review or change them before finding possible matches.",
+        ["requestUnavailable"] = "This request is no longer available on this device."
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> Zulu = new Dictionary<string, string>
+    {
+        ["companyLogo"] = "Ilogo ye-EulerGates Technologies",
+        ["intro"] = "Abantu bangabelana ngezicelo nezithembiso zemalimboleko, babone okuhambisanayo.",
+        ["language"] = "Khetha ulimi",
+        ["demoOnly"] = "Umboniso kuphela.",
+        ["demoNotice"] = "Izithembiso ezibhalwe njengezibonelo ziyinganekwane. Akukho mali edluliswayo; ukufana akusho ukugunyazwa kwemalimboleko noma iseluleko sezimali.",
+        ["matchAmount"] = "Inani elingase lihambisane",
+        ["rate"] = "Izinga lenzalo",
+        ["perYear"] = "ngonyaka",
+        ["noMatches"] = "Akukho okunikezwayo okufanayo okwamanje. Zama ukushintsha isicelo noma wengeze isithembiso.",
+        ["registerTitle"] = "Dala iphrofayela",
+        ["registerDescription"] = "Khetha ukuthi ufuna ukubolekisa noma ukucela imalimboleko.",
+        ["fullName"] = "Igama lakho",
+        ["role"] = "Ngifuna uku",
+        ["borrower"] = "Cela imalimboleko",
+        ["lender"] = "Nikeza imalimboleko",
+        ["region"] = "Idolobha noma indawo",
+        ["register"] = "Gcina iphrofayela",
+        ["registeredProfiles"] = "Amaphrofayela",
+        ["connectionError"] = "Ayikwazanga ukuxhumana ne-API. Qalisa i-API uzame futhi.",
+        ["fieldRequired"] = "Sicela ugcwalise imininingwane edingekayo.",
+        ["invalidNumbers"] = "Faka inani nezinga elivumelekile, nesikhathi esiyinombolo ephelele.",
+        ["secureAccess"] = "Ukungena ngemvume okuphephile",
+        ["signedIn"] = "Ungene ngemvume nge-Microsoft Entra.",
+        ["signInDescription"] = "Ngena nge-akhawunti yakho yokuhlola ukuze uqhubeke.",
+        ["signIn"] = "Ngena nge-Microsoft",
+        ["signOut"] = "Phuma",
+        ["openSignInPage"] = "Vula ikhasi lokungena le-Microsoft",
+        ["requestTitle"] = "Cela imalimboleko",
+        ["requestDescription"] = "Isicelo sisetshenziselwa ukubala okungase kuhambisane kulo mboniso. Asixhumani nombolekisi.",
+        ["borrowerProfile"] = "Iphrofayela yomceli",
+        ["amount"] = "Inani (i-ZAR)",
+        ["maxRate"] = "Izinga eliphezulu ongalamukela (%)",
+        ["term"] = "Isikhathi semalimboleko (izinyanga)",
+        ["purpose"] = "Yenzelwani?",
+        ["offerTitle"] = "Nikeza ukubolekisa",
+        ["offerDescription"] = "Faka imibandela yesithembiso ukuze uhlelo luyiqhathanise.",
+        ["lenderProfile"] = "Iphrofayela yomnikezeli",
+        ["annualRate"] = "Izinga lonyaka (%)",
+        ["maxTerm"] = "Isikhathi eside kunazo zonke (izinyanga)",
+        ["createOffer"] = "Gcina isithembiso",
+        ["footer"] = "I-PeerToPeerLending MVP yokuhlola — akuyona isevisi yezezimali.",
+        ["languageNote"] = "Ukuhumusha kwesiZulu kusengumboniso; makubuyekezwe izikhulumi zesiZulu ngaphambi kokusetshenziswa umphakathi.",
+        ["communityRatePolicy"] = "Umthetho wokuvikela umphakathi.",
+        ["communityRatePolicyDetail"] = $"Izithembiso ezingaphezu kuka-{LendingPolicy.MaximumAnnualRatePercent}% ngonyaka azikwazi ukushicilelwa noma ukufaniswa. Lona ngumkhawulo wesikhashana wohlelo, hhayi umkhawulo obekwe ngumthetho.",
+        ["offlineStatus"] = "Awuxhunyiwe: kugcinwe ngokuphephile kule divayisi; kuzovumelaniswa uma usuxhunyiwe.",
+        ["pendingChanges"] = "Izinguquko ezisalinde ukuvumelaniswa",
+        ["syncNow"] = "Vumelanisa manje",
+        ["lastSynced"] = "Ulwazi lwakho lusesikhathini.",
+        ["syncProblem"] = "Ushintsho ludinga ukunakwa futhi lusagcinwe kule divayisi.",
+        ["yourRequests"] = "Izicelo zakho ezilondoloziwe",
+        ["staleMatches"] = "Lokhu okufanayo kusebenzisa izithembiso ezigciniwe futhi kungase kungabi okwakamuva kuze kuqedwe ukuvumelanisa.",
+        ["localStorageError"] = "Ayikwazanga ukufunda noma ukugcina ikhophi engaxhunyiwe yale divayisi.",
+        ["mainNavigation"] = "Ukuzulazula okuyinhloko",
+        ["findLender"] = "Thola umbolekisi",
+        ["activityNav"] = "Okwenzayo",
+        ["accountNav"] = "Iphrofayela yami",
+        ["localDemo"] = "Umboniso wendawo · akukho kungena ku-akhawunti",
+        ["localDemoDetails"] = "Lona umboniso wendawo owabiwe, hhayi i-akhawunti eyimfihlo. Amaphrofayela nomlando kugcinwa kulo mboniso kuphela.",
+        ["marketplaceTitle"] = "Thola isithembiso sokubolekisa",
+        ["marketplaceDescription"] = "Qhathanisa imibandela eyabiwe abantu emphakathini. Isithembiso sibonisa intshisekelo kuphela, asiqinisekisi imalimboleko.",
+        ["publishOffer"] = "Nikeza ukubolekisa",
+        ["lendersAvailable"] = "Izithembiso zomphakathi",
+        ["publicOffersDescription"] = "Kuboniswa izithembiso ezinegama lombolekisi kuphela. Amaphrofayela abucayi abaceli awaboniswa.",
+        ["searchMarketplace"] = "Sesha igama, indawo noma inhloso",
+        ["sortOffers"] = "Hlela izithembiso",
+        ["lowestRate"] = "Izinga eliphansi",
+        ["largestAmount"] = "Inani elikhulu",
+        ["availableAmount"] = "elikhona",
+        ["ratePerYear"] = "ngonyaka",
+        ["useOfferTerms"] = "Sebenzisa le mibandela",
+        ["noPublicOffers"] = "Azikho izithembiso zomphakathi okwamanje",
+        ["noOffersMatchSearch"] = "Azikho izithembiso ezihambisana nosesho",
+        ["noPublicOffersDescription"] = "Ababolekisi bangakhetha ukubonisa igama nesithembiso sabo. Uhlelo lokufanisa lungase lucabangele nezithembiso eziyimfihlo.",
+        ["createProfile"] = "Dala iphrofayela",
+        ["registerBorrowerFirst"] = "Dala iphrofayela yomceli kule divayisi ukuze ucele imalimboleko.",
+        ["registerLenderFirst"] = "Dala iphrofayela yombolekisi kule divayisi ngaphambi kokushicilela isithembiso.",
+        ["findMatches"] = "Gcina isicelo uthole okungase kuhambisane",
+        ["yourMatches"] = "Okungase kuhambisane",
+        ["privateLender"] = "Igama lombolekisi alabelwanga",
+        ["matchingDisclaimer"] = "Ukuhambisana kuqhathanisa inani, izinga, isikhathi, indawo nenhloso eshiwo kuphela. Akusona isinqumo sesikweletu, sokukwazi ukukhokha noma sokugunyaza, futhi akuxhumani nababolekisi.",
+        ["offerTermsNotice"] = "Faka inani, izinga, isikhathi nenhloso ongathanda ukuxoxa ngakho. Akukho malimboleko eyamukelwayo noma ekhokhwayo lapha.",
+        ["publicNameLabel"] = "Igama elizoboniswa emphakathini (ongakukhetha)",
+        ["publicNameHelp"] = "Ukufaka igama kuvumela ukuthi liboniswe eduze kwalesi sithembiso. Lishiye lingenalutho ukuze isithembiso singaveli ohlwini lomphakathi; sisengasetshenziswa ukufanisa.",
+        ["activityDescription"] = "Bheka izicelo nezithembiso ezigcinwe kulo mboniso.",
+        ["yourOffers"] = "Izithembiso zakho",
+        ["emptyRequests"] = "Azikho izicelo ezilondoloziwe okwamanje.",
+        ["emptyOffers"] = "Azikho izithembiso ezilondoloziwe okwamanje.",
+        ["months"] = "izinyanga",
+        ["viewMatches"] = "Bona okufanayo",
+        ["privateOffer"] = "Alukho ohlwini lomphakathi",
+        ["publicOffer"] = "Lubonakala emphakathini",
+        ["noProfiles"] = "Awekho amaphrofayela alondoloziwe kule divayisi okwamanje.",
+        ["sampleListing"] = "Isibonelo somboniso",
+        ["possibleMatchesReady"] = "Okungase kuhambisane kuboniswe ngezansi.",
+        ["offerTermsCopied"] = "Imibandela yesithembiso ifakwe esicelweni sakho. Yibuyekeze noma uyishintshe ngaphambi kokufuna okufanayo.",
+        ["requestUnavailable"] = "Lesi sicelo asisatholakali kule divayisi."
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> ReasonsEnglish = new Dictionary<string, string>
+    {
+        ["amount-covered"] = "The offer covers the requested amount.",
+        ["partial-amount"] = "The offer covers part of the requested amount.",
+        ["term-exact"] = "The loan term matches.",
+        ["term-covered"] = "The offer allows this loan term.",
+        ["rate-within-limit"] = "The stated rate is within the request limit.",
+        ["same-region"] = "The offer and request name the same area.",
+        ["region-flexible"] = "The offer is open to any area.",
+        ["same-purpose"] = "The purpose matches.",
+        ["purpose-general"] = "The offer is for a general purpose."
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> ReasonsZulu = new Dictionary<string, string>
+    {
+        ["amount-covered"] = "Isithembiso sihlanganisa inani eliceliwe.",
+        ["partial-amount"] = "Isithembiso sihlanganisa ingxenye yenani eliceliwe.",
+        ["term-exact"] = "Isikhathi semalimboleko siyafana.",
+        ["term-covered"] = "Isithembiso sivumela lesi sikhathi.",
+        ["rate-within-limit"] = "Izinga elishiwo lingaphansi komkhawulo wesicelo.",
+        ["same-region"] = "Isicelo nesithembiso zisho indawo efanayo.",
+        ["region-flexible"] = "Isithembiso sivulekele noma iyiphi indawo.",
+        ["same-purpose"] = "Inhloso iyafana.",
+        ["purpose-general"] = "Isithembiso senzelwe inhloso evamile."
+    };
+
+    private IReadOnlyList<PersonProfile> Profiles { get; set; } = [];
+    private IReadOnlyList<PersonProfile> MyProfiles => Profiles
+        .Where(profile => !profile.Id.StartsWith("sample-", StringComparison.Ordinal))
+        .ToArray();
+    private IReadOnlyList<LoanOffer> Offers { get; set; } = [];
+    private IReadOnlyList<LoanRequest> Requests { get; set; } = [];
+    private IReadOnlyList<LoanMatch> Matches { get; set; } = [];
+    private IReadOnlyList<PersonProfile> BorrowerProfiles => MyProfiles.Where(profile => profile.Role == ParticipantRole.Borrower).ToArray();
+    private IReadOnlyList<PersonProfile> LenderProfiles => MyProfiles.Where(profile => profile.Role == ParticipantRole.Lender).ToArray();
+    private IReadOnlyList<LoanOffer> PublicOffers => Offers
+        .Where(offer => !string.IsNullOrWhiteSpace(offer.PublicLenderName))
+        .ToArray();
+    private IReadOnlyList<LoanOffer> FilteredPublicOffers
+    {
+        get
+        {
+            var search = MarketplaceSearch.Trim();
+            var filtered = PublicOffers.Where(offer =>
+                search.Length == 0 ||
+                offer.PublicLenderName!.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                offer.Region.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                offer.Purpose.Contains(search, StringComparison.OrdinalIgnoreCase));
+            return (SortOrder == "amount"
+                    ? filtered.OrderByDescending(offer => offer.Amount)
+                    : filtered.OrderBy(offer => offer.AnnualRatePercent))
+                .ThenBy(offer => offer.PublicLenderName, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+    }
+    private IReadOnlyList<LoanOffer> MyOffers => Offers
+        .Where(offer => LenderProfiles.Any(profile => profile.Id == offer.LenderId))
+        .Where(offer => !offer.Id.StartsWith("sample-", StringComparison.Ordinal))
+        .OrderByDescending(offer => offer.Amount)
+        .ToArray();
+    private IReadOnlyList<LoanRequest> MyRequests => Requests
+        .Where(request => !request.Id.StartsWith("sample-", StringComparison.Ordinal))
+        .ToArray();
+    private string Language { get; set; } = "en";
+    private string CurrentView { get; set; } = "marketplace";
+    private string MarketplaceSearch { get; set; } = "";
+    private string SortOrder { get; set; } = "rate";
+    private string FullName { get; set; } = "";
+    private string Role { get; set; } = nameof(ParticipantRole.Borrower);
+    private string Region { get; set; } = "Durban";
+    private string SelectedBorrowerId { get; set; } = "";
+    private string SelectedLenderId { get; set; } = "";
+    private string SelectedRequestId { get; set; } = "";
+    private string RequestAmountInput { get; set; } = "3000";
+    private string RequestRateInput { get; set; } = "15";
+    private string RequestTermInput { get; set; } = "12";
+    private string RequestRegion { get; set; } = "Durban";
+    private string RequestPurpose { get; set; } = "Home repairs";
+    private string OfferAmountInput { get; set; } = "3000";
+    private string OfferRateInput { get; set; } = "12";
+    private string OfferTermInput { get; set; } = "12";
+    private string OfferRegion { get; set; } = "Durban";
+    private string OfferPurpose { get; set; } = "Home repairs";
+    private string PublicLenderName { get; set; } = "";
+    private string Message { get; set; } = "";
+    private bool MessageIsError { get; set; }
+    private string DeviceCodeMessage { get; set; } = "";
+    private string DeviceCodeUrl { get; set; } = "https://microsoft.com/devicelogin";
+    private string DeviceUserCode { get; set; } = "";
+    private bool IsBusy { get; set; }
+    private bool HasSearchedMatches { get; set; }
+    private DotNetObjectReference<Home>? _connectivityReference;
+    private int? _connectivityRegistration;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Data.Changed += OnWorkspaceChanged;
+        await Authentication.InitializeAsync();
+        if (Authentication.IsConfigured && !Authentication.IsSignedIn)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await Data.InitializeAsync();
+            UpdateCollections();
+            Message = "";
+        });
+        _ = RefreshInBackgroundAsync();
+    }
+
+    private string T(string key) => (Language == "zu" ? Zulu : English).GetValueOrDefault(key, key);
+
+    private string ReasonText(string reason) =>
+        (Language == "zu" ? ReasonsZulu : ReasonsEnglish).GetValueOrDefault(reason, reason);
+
+    private string RequestOptionText(LoanRequest request) =>
+        $"{request.Purpose} — {request.Amount.ToString("C0", CultureInfo.GetCultureInfo("en-ZA"))}";
+
+    private static string ProfileOptionText(PersonProfile profile) => $"{profile.FullName} — {profile.Region}";
+    private static LoanOffer AddSampleDisplayName(LoanOffer offer)
+    {
+        var sample = DemoData.Offers.FirstOrDefault(item => item.Id == offer.Id);
+        return string.IsNullOrWhiteSpace(offer.PublicLenderName) && sample is not null
+            ? offer with { PublicLenderName = sample.PublicLenderName }
+            : offer;
+    }
+
+    private static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.Length switch
+        {
+            0 => "?",
+            1 => words[0][..1].ToUpperInvariant(),
+            _ => $"{words[0][..1]}{words[^1][..1]}".ToUpperInvariant()
+        };
+    }
+
+    private void SetLanguage(string language) => Language = language;
+    private void SetEnglish() => SetLanguage("en");
+    private void SetZulu() => SetLanguage("zu");
+    private void SetView(string view)
+    {
+        CurrentView = view;
+        Message = "";
+        MessageIsError = false;
+    }
+
+    private async Task RefreshAsync()
+    {
+        await Data.RefreshAsync();
+        UpdateCollections();
+    }
+
+    private async Task SyncNow() => await RunAsync(async () =>
+    {
+        await RefreshAsync();
+        if (!string.IsNullOrWhiteSpace(SelectedRequestId))
+        {
+            var result = await Data.FindMatchesAsync(SelectedRequestId);
+            if (result.IsSuccess)
+            {
+                Matches = result.Value!;
+                HasSearchedMatches = true;
+            }
+            else
+            {
+                Matches = [];
+                HasSearchedMatches = false;
+                SetError(result.Error!.Message);
+            }
+        }
+
+    });
+
+    private async Task SignIn() => await RunAsync(async () =>
+    {
+        DeviceCodeMessage = "";
+        await Authentication.SignInAsync(async deviceCode =>
+        {
+            DeviceCodeMessage = deviceCode.Message;
+            DeviceCodeUrl = deviceCode.VerificationUrl;
+            DeviceUserCode = deviceCode.UserCode;
+            await InvokeAsync(StateHasChanged);
+        });
+        if (Authentication.IsConfigured && !Authentication.IsSignedIn)
+        {
+            return;
+        }
+
+        await RefreshAsync();
+        Message = Language == "zu" ? "Ungene ngemvume ngokuphepha." : "You are signed in securely.";
+    });
+
+    private async Task SignOut() => await RunAsync(async () =>
+    {
+        await Authentication.SignOutAsync();
+        await Data.ClearSessionAsync();
+        Profiles = [];
+        Offers = [];
+        Requests = [];
+        Matches = [];
+        HasSearchedMatches = false;
+        Message = Language == "zu" ? "Uphumile." : "You are signed out.";
+    });
+
+    private async Task Register() => await RunAsync(async () =>
+    {
+        if (!Require(!string.IsNullOrWhiteSpace(FullName), T("fullName")) ||
+            !Require(!string.IsNullOrWhiteSpace(Region), T("region")))
+        {
+            return;
+        }
+
+        var result = await Data.CreateProfileAsync(
+            FullName.Trim(),
+            Enum.Parse<ParticipantRole>(Role, ignoreCase: true),
+            Region.Trim(),
+            Language);
+        if (!result.IsSuccess)
+        {
+            SetError(result.Error!.Message);
+            return;
+        }
+
+        var profile = result.Value!;
+
+        UpdateCollections();
+        if (profile.Role == ParticipantRole.Lender)
+        {
+            SelectedLenderId = profile.Id;
+            CurrentView = "lend";
+        }
+        else
+        {
+            SelectedBorrowerId = profile.Id;
+            CurrentView = "marketplace";
+        }
+
+        Message = SavedMessage(Language == "zu" ? "Iphrofayela igciniwe." : "Profile saved on this device.");
+    });
+
+    private async Task CreateRequest() => await RunAsync(async () =>
+    {
+        if (!Require(!string.IsNullOrWhiteSpace(SelectedBorrowerId), T("borrowerProfile")))
+        {
+            return;
+        }
+
+        if (!decimal.TryParse(RequestAmountInput, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var requestAmount) ||
+            !decimal.TryParse(RequestRateInput, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var requestRate) ||
+            !int.TryParse(RequestTermInput, NumberStyles.None, CultureInfo.InvariantCulture, out var requestTerm))
+        {
+            SetError(T("invalidNumbers"));
+            return;
+        }
+
+        var result = await Data.CreateRequestAsync(
+            SelectedBorrowerId, requestAmount, requestRate, requestTerm,
+            RequestRegion.Trim(), RequestPurpose.Trim());
+        if (!result.IsSuccess)
+        {
+            SetError(result.Error!.Message);
+            return;
+        }
+
+        var request = result.Value!;
+        SelectedRequestId = request.Id;
+        UpdateCollections();
+        var matchResult = await Data.FindMatchesAsync(request.Id);
+        Matches = matchResult.IsSuccess ? matchResult.Value! : [];
+        HasSearchedMatches = matchResult.IsSuccess;
+        var savedMessage = Language == "zu" ? "Isicelo sigciniwe." : "Request saved on this device.";
+        Message = matchResult.IsSuccess
+            ? SavedMessage($"{savedMessage} {T("possibleMatchesReady")}")
+            : $"{SavedMessage(savedMessage)} {matchResult.Error!.Message}";
+        MessageIsError = !matchResult.IsSuccess;
+        CurrentView = "marketplace";
+    });
+
+    private async Task CreateOffer() => await RunAsync(async () =>
+    {
+        if (!Require(!string.IsNullOrWhiteSpace(SelectedLenderId), T("lenderProfile")))
+        {
+            return;
+        }
+
+        if (!decimal.TryParse(OfferAmountInput, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var offerAmount) ||
+            !decimal.TryParse(OfferRateInput, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var offerRate) ||
+            !int.TryParse(OfferTermInput, NumberStyles.None, CultureInfo.InvariantCulture, out var offerTerm))
+        {
+            SetError(T("invalidNumbers"));
+            return;
+        }
+
+        var result = await Data.CreateOfferAsync(
+            SelectedLenderId, offerAmount, offerRate, offerTerm,
+            OfferRegion.Trim(), OfferPurpose.Trim(),
+            string.IsNullOrWhiteSpace(PublicLenderName) ? null : PublicLenderName.Trim());
+        if (!result.IsSuccess)
+        {
+            SetError(result.Error!.Message);
+            return;
+        }
+
+        UpdateCollections();
+        PublicLenderName = "";
+        CurrentView = "activity";
+        Message = SavedMessage(Language == "zu" ? "Isithembiso sigciniwe." : "Offer saved on this device.");
+    });
+
+    private void StartRequestForOffer(LoanOffer offer)
+    {
+        if (BorrowerProfiles.Count == 0)
+        {
+            SetView("account");
+            Message = T("registerBorrowerFirst");
+            return;
+        }
+
+        SelectedBorrowerId = BorrowerProfiles[0].Id;
+        RequestAmountInput = offer.Amount.ToString(CultureInfo.InvariantCulture);
+        RequestRateInput = offer.AnnualRatePercent.ToString(CultureInfo.InvariantCulture);
+        RequestTermInput = offer.MaximumTermMonths.ToString(CultureInfo.InvariantCulture);
+        RequestRegion = offer.Region;
+        RequestPurpose = offer.Purpose;
+        Matches = [];
+        HasSearchedMatches = false;
+        Message = T("offerTermsCopied");
+        MessageIsError = false;
+    }
+
+    private async Task ShowMatchesForRequest(string requestId) => await RunAsync(async () =>
+    {
+        var request = MyRequests.FirstOrDefault(item => item.Id == requestId);
+        if (request is null)
+        {
+            SetError(T("requestUnavailable"));
+            return;
+        }
+
+        SelectedRequestId = requestId;
+        RequestAmountInput = request.Amount.ToString(CultureInfo.InvariantCulture);
+        RequestRateInput = request.MaximumAnnualRatePercent.ToString(CultureInfo.InvariantCulture);
+        RequestTermInput = request.TermMonths.ToString(CultureInfo.InvariantCulture);
+        RequestRegion = request.Region;
+        RequestPurpose = request.Purpose;
+        var result = await Data.FindMatchesAsync(requestId);
+        if (!result.IsSuccess)
+        {
+            Matches = [];
+            HasSearchedMatches = false;
+            SetError(result.Error!.Message);
+            return;
+        }
+
+        Matches = result.Value!;
+        HasSearchedMatches = true;
+        CurrentView = "marketplace";
+        Message = Matches.Count == 0 ? T("noMatches") : "";
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        IsBusy = true;
+        Message = "";
+        MessageIsError = false;
+        try
+        {
+            await action();
+        }
+        catch (HttpRequestException exception)
+        {
+            SetError($"{T("connectionError")} {exception.Message}");
+        }
+        catch (InvalidOperationException exception)
+        {
+            SetError(exception.Message);
+        }
+        catch (JSException exception)
+        {
+            SetError($"{T("localStorageError")} {exception.Message}");
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            SetError($"{T("localStorageError")} {exception.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private bool Require(bool condition, string field)
+    {
+        if (!condition)
+        {
+            SetError($"{T("fieldRequired")} {field}");
+        }
+
+        return condition;
+    }
+
+    private void SetError(string message)
+    {
+        Message = message;
+        MessageIsError = true;
+    }
+
+    private void UpdateCollections()
+    {
+        Profiles = Data.Profiles;
+        Offers = Data.Offers.Select(AddSampleDisplayName).ToArray();
+        Requests = Data.Requests;
+        if (!BorrowerProfiles.Any(profile => profile.Id == SelectedBorrowerId))
+        {
+            SelectedBorrowerId = BorrowerProfiles.FirstOrDefault()?.Id ?? "";
+        }
+
+        if (!LenderProfiles.Any(profile => profile.Id == SelectedLenderId))
+        {
+            SelectedLenderId = LenderProfiles.FirstOrDefault()?.Id ?? "";
+        }
+    }
+
+    private string SavedMessage(string message) =>
+        Data.PendingCount > 0
+            ? $"{message} {T("pendingChanges")}: {Data.PendingCount}."
+            : message;
+
+    private void OnWorkspaceChanged() => _ = InvokeAsync(() =>
+    {
+        UpdateCollections();
+        StateHasChanged();
+    });
+
+    private async Task RefreshInBackgroundAsync()
+    {
+        try
+        {
+            await Data.RefreshAsync();
+            await InvokeAsync(UpdateCollections);
+        }
+        catch (HttpRequestException exception)
+        {
+            await InvokeAsync(() => SetError($"{T("connectionError")} {exception.Message}"));
+        }
+        catch (InvalidOperationException exception)
+        {
+            await InvokeAsync(() => SetError(exception.Message));
+        }
+        catch (JSException exception)
+        {
+            await InvokeAsync(() => SetError($"{T("localStorageError")} {exception.Message}"));
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            await InvokeAsync(() => SetError($"{T("localStorageError")} {exception.Message}"));
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _connectivityReference = DotNetObjectReference.Create(this);
+            try
+            {
+                _connectivityRegistration = await JS.InvokeAsync<int>(
+                    "ptplConnectivity.register",
+                    _connectivityReference);
+            }
+            catch (JSException exception)
+            {
+                SetError($"{T("connectionError")} {exception.Message}");
+            }
+            catch (InvalidOperationException exception)
+            {
+                SetError($"{T("connectionError")} {exception.Message}");
+            }
+        }
+    }
+
+    [JSInvokable]
+    public async Task HandleConnectivityChanged(bool online)
+    {
+        try
+        {
+            await Data.NotifyConnectivityChangedAsync(online);
+            await InvokeAsync(() =>
+            {
+                UpdateCollections();
+                StateHasChanged();
+            });
+        }
+        catch (HttpRequestException exception)
+        {
+            await InvokeAsync(() => SetError($"{T("connectionError")} {exception.Message}"));
+        }
+        catch (InvalidOperationException exception)
+        {
+            await InvokeAsync(() => SetError(exception.Message));
+        }
+        catch (JSException exception)
+        {
+            await InvokeAsync(() => SetError($"{T("localStorageError")} {exception.Message}"));
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            await InvokeAsync(() => SetError($"{T("localStorageError")} {exception.Message}"));
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Data.Changed -= OnWorkspaceChanged;
+        if (_connectivityRegistration is not null)
+        {
+            await JS.InvokeVoidAsync("ptplConnectivity.unregister", _connectivityRegistration);
+        }
+
+        _connectivityReference?.Dispose();
+    }
+}

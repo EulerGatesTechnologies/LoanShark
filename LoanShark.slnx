@@ -9,4 +9,5 @@
     <Project Path="src/LoanShark.SharedUI/LoanShark.SharedUI.csproj" />
     <Project Path="src/LoanShark.Web/LoanShark.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/" />
 </Solution>

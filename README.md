@@ -7,7 +7,8 @@ A 'BTB' (Better Than Best) standard cross-platform P2P lending application built
 * **Loan Marketplace:** Borrowers can submit loan requests; Lenders can review and fully or partially fund active loans.
 * **Responsible matching preview:** Borrowers publish a stated region and purpose; lenders publish a separate offer and can preview up to five compatible requests with explicit reason codes. Matches are not approval or a funding action.
 * **Wallet & Ledger:** Integrated internal wallet for each user to track exact deposits, withdrawals, and robust loan funding movement using Entity Framework Core.
-* **Telemetry & Orchestration:** Fully integrated with .NET Aspire for instant local dev provisioning and cloud-ready telemetry.
+* **Fluent UI and languages:** English is the default; the marketplace and loan details also provide isiZulu.
+* **Telemetry & Orchestration:** Fully integrated with .NET Aspire for local provisioning and cloud-ready telemetry.
 
 ---
 
@@ -19,45 +20,23 @@ A 'BTB' (Better Than Best) standard cross-platform P2P lending application built
 
 ---
 
-## 🏃 Running the Application
+## Running the application
 
-### Option A: Using Aspire (Recommended)
-This is the easiest way to run the full stack (API, UI, and Database) natively with automatic orchestration and dashboarding.
+The single active Aspire AppHost coordinates the LoanShark API, Fluent UI web app, and local SQL Server database. From the repository root, run:
 
-1. Navigate to the AppHost directory:
-   \\\ash
-   cd src/LoanShark.AppHost
-   \\\
-2. Start the orchestration:
-   \\\ash
-   aspire start
-   \\\
-3. Open the **Aspire Dashboard** URL provided in the console to monitor logs, traces, and securely click into the Web UI.
+```powershell
+aspire start --isolated
+```
 
-### Option B: Manual Execution
-If Aspire has permission issues or you'd prefer to test the services independently:
+Open the Aspire Dashboard to inspect resources and launch the web app. The AppHost uses the API connection name `sqldata` and web service-discovery name `api`.
 
-1. **Start the API:**
-   \\\ash
-   cd src/LoanShark.Api
-   dotnet run
-   \\\
-   *Note: Schema updates use EF Core migrations. The Aspire AppHost opts into applying migrations at startup for its local database. For a standalone or production deployment, set `ApplyMigrationsOnStartup=true` only as part of a controlled migration step.*
+The marketplace defaults to English and provides an isiZulu toggle on the marketplace and loan-details pages.
 
-2. **Start the Web UI:**
-   \\\ash
-   cd src/LoanShark.Web
-   dotnet run
-   \\\
-3. **Access the Web App:** Open the URL printed by the Web project (usually \https://localhost:7082\).
+## Running tests
 
----
-
-## 🧪 Running Tests
-The project features a dedicated \xUnit\ suite for testing API integration and backend resilience.
-\\\ash
-dotnet test src/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj
-\\\
+```powershell
+dotnet test tests/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj
+```
 
 ## Community matching boundaries
 
@@ -67,14 +46,9 @@ The current 20% maximum stated annual rate is a temporary product guardrail, not
 
 ---
 
-## 📱 Future: Mobile App Stores (.NET MAUI)
-Because the core UI is built via **Blazor** in the \LoanShark.SharedUI\ project, migrating to iOS and Android is seamless. 
+## Optional .NET MAUI client
 
-**To package for mobile (Early Adopters):**
-1. Add a `.NET MAUI Blazor Hybrid` project to the solution.
-2. Add a project reference to `LoanShark.SharedUI`.
-3. Drop the `<App />` or specific routing component directly into the MAUI `MainPage.xaml`.
-4. Deploy directly to Apple App Store or Google Play Store.
+MAUI source remains available for platform-specific work but is not part of the active web AppHost or canonical solution. Native packaging requires its own project-reference cleanup, MAUI workloads, and platform tooling.
 
 ---
 

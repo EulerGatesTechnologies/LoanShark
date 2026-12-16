@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\LoanShark.Api\LoanShark.Api.csproj" />
+    <ProjectReference Include="..\..\src\LoanShark.Api\LoanShark.Api.csproj" />
   </ItemGroup>
 
 </Project>

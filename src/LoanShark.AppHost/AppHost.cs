@@ -1,13 +1,13 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sql = builder.AddAzureSqlServer("sql")
-    .RunAsContainer()
-    .AddDatabase("sqldata");
+var sqlServer = builder.AddAzureSqlServer("sql")
+    .RunAsContainer();
+var database = sqlServer.AddDatabase("sqldata");
 
 var api = builder.AddProject<Projects.LoanShark_Api>("api")
-    .WithReference(sql)
+    .WithReference(database)
     .WithEnvironment("ApplyMigrationsOnStartup", "true")
-    .WaitFor(sql);
+    .WaitFor(database);
 
 builder.AddProject<Projects.LoanShark_Web>("web")
     .WithExternalHttpEndpoints()

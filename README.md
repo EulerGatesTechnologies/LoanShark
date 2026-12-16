@@ -32,6 +32,10 @@ Open the Aspire Dashboard to inspect resources and launch the web app. The AppHo
 
 The marketplace defaults to English and provides an isiZulu toggle on the marketplace and loan-details pages.
 
+## Consolidation scope
+
+The active solution and AppHost contain one LoanShark API and web application. The older `PeerToPeerLending.*` prototype remains outside that runtime: its file/Azure Tables storage and Entra profile model do not share LoanShark's SQL wallet and ledger. LoanShark's existing offer matching and bilingual marketplace remain the product path; the two data/authentication models are not mixed.
+
 ## Running tests
 
 ```powershell

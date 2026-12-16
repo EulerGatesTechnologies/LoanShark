@@ -19,14 +19,35 @@ public sealed class LendingApiClient
     {
         _auth = auth;
 #if ANDROID
-        const string localApiUrl = "http://10.0.2.2:5000/";
+        const string localApiUrl = "http://10.0.2.2:5244/";
 #else
-        const string localApiUrl = "http://localhost:5000/";
+        const string localApiUrl = "http://localhost:5244/";
 #endif
-        var apiUrl = string.IsNullOrWhiteSpace(EntraSettings.ApiBaseUrl)
-            ? localApiUrl
-            : EntraSettings.ApiBaseUrl;
-        _httpClient = new HttpClient { BaseAddress = new Uri(apiUrl), Timeout = TimeSpan.FromSeconds(5) };
+        var apiUrl = EntraSettings.ApiBaseUrl.Trim();
+#if DEBUG
+        if (string.IsNullOrWhiteSpace(apiUrl))
+        {
+            apiUrl = localApiUrl;
+        }
+#endif
+        if (!string.IsNullOrWhiteSpace(apiUrl) &&
+            (!Uri.TryCreate(apiUrl, UriKind.Absolute, out var baseAddress) ||
+             (baseAddress.Scheme != Uri.UriSchemeHttps &&
+#if !DEBUG
+              true
+#else
+              baseAddress.Scheme != Uri.UriSchemeHttp
+#endif
+             )))
+        {
+            throw new InvalidOperationException("Configure EntraSettings.ApiBaseUrl as an absolute HTTPS URL (HTTP is allowed only in Debug builds).");
+        }
+
+        _httpClient = new HttpClient
+        {
+            BaseAddress = string.IsNullOrWhiteSpace(apiUrl) ? null : new Uri(apiUrl.EndsWith('/') ? apiUrl : $"{apiUrl}/"),
+            Timeout = TimeSpan.FromSeconds(5)
+        };
     }
 
     public async Task<T> GetAsync<T>(string path)
@@ -48,6 +69,11 @@ public sealed class LendingApiClient
 
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
     {
+        if (_httpClient.BaseAddress is null)
+        {
+            throw new HttpRequestException("No marketplace API endpoint is configured. Changes remain saved on this device until one is configured.");
+        }
+
         if (_auth.IsConfigured)
         {
             var token = await _auth.GetAccessTokenAsync();

@@ -40,8 +40,6 @@ else
 }
 
 var app = builder.Build();
-app.UseBlazorFrameworkFiles();
-app.UseStaticFiles();
 
 if (entraConfigured)
 {
@@ -55,7 +53,7 @@ app.MapGet("/api/health", async (ILendingStore store, ILogger<Program> logger) =
     try
     {
         await store.CheckHealthAsync();
-        return Results.Ok(new { status = "ready", product = "PeerToPeerLending" });
+        return Results.Ok(new { status = "ready", product = "LoanShark" });
     }
     catch (Exception exception)
     {
@@ -165,8 +163,6 @@ api.MapGet("/requests/{id}/matches", async (string id, HttpContext context, ILen
         ? Results.Ok(result.Value)
         : Results.NotFound(new { error = result.Error!.Message });
 });
-
-app.MapFallbackToFile("index.html");
 
 app.Run();
 

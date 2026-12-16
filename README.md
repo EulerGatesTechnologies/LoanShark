@@ -1,46 +1,45 @@
-# Loan Shark (P2P Lending App)
+# LoanShark
 
-A 'BTB' (Better Than Best) standard cross-platform P2P lending application built on the modern Microsoft ecosystem. It includes a backend API, robust financial transactions, and a Blazor-based frontend ready to be packaged for desktop and mobile natively via .NET MAUI.
+LoanShark is a single P2P lending product with a cross-platform .NET MAUI client, Fluent UI marketplace, and English/isiZulu language support. The active app uses the former PeerToPeerLending marketplace experience and keeps its encrypted local cache and pending changes available when SQL Server or the network is unavailable.
 
-## 🚀 Features
-* **Authentication:** Secure JWT-based registration and login.
-* **Loan Marketplace:** Borrowers can submit loan requests; Lenders can review and fully or partially fund active loans.
-* **Responsible matching preview:** Borrowers publish a stated region and purpose; lenders publish a separate offer and can preview up to five compatible requests with explicit reason codes. Matches are not approval or a funding action.
-* **Wallet & Ledger:** Integrated internal wallet for each user to track exact deposits, withdrawals, and robust loan funding movement using Entity Framework Core.
-* **Fluent UI and languages:** English is the default; the marketplace and loan details also provide isiZulu.
-* **Telemetry & Orchestration:** Fully integrated with .NET Aspire for local provisioning and cloud-ready telemetry.
+## Product features
 
----
+- **Fluent UI marketplace:** Dark-and-gold design with English (default) and isiZulu language selection.
+- **Offline-first workflow:** Profiles, requests, offers, and queued changes are stored in an encrypted device cache; matching can run locally and sync resumes when an API is reachable.
+- **Optional marketplace API:** A separate file-backed API supports development synchronization without depending on the LoanShark SQL database; Azure Tables can be configured for hosted use.
+- **LoanShark web/API:** The existing SQL-backed wallet and ledger remain available in the same repository and AppHost, but are not a prerequisite for the native marketplace client.
+- **Aspire orchestration:** One AppHost and one canonical solution include the app, services, and tests.
 
-## 🛠️ Prerequisites
+## Prerequisites
 
-* [.NET 10 SDK](https://dotnet.microsoft.com/download)
-* SQL Server (LocalDB or Docker instance)
-* [Aspire CLI](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/setup-tooling) (installed via \dotnet tool install -g Aspire.Cli\)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- MAUI workloads for the target platform
+- [Aspire CLI](https://learn.microsoft.com/dotnet/aspire/fundamentals/setup-tooling)
+- Docker Desktop for the local SQL container (optional for the offline marketplace; required for SQL-backed LoanShark features)
 
----
+## Run the application
 
-## Running the application
-
-The single active Aspire AppHost coordinates the LoanShark API, Fluent UI web app, and local SQL Server database. From the repository root, run:
+Start the consolidated backend services from the repository root:
 
 ```powershell
 aspire start --isolated
 ```
 
-Open the Aspire Dashboard to inspect resources and launch the web app. The AppHost uses the API connection name `sqldata` and web service-discovery name `api`.
+The P2P marketplace API uses local file storage by default and does not wait for SQL. The LoanShark API/web resources also start without a database readiness gate, but SQL-backed operations require SQL to be available. The MAUI client is launched from Visual Studio by selecting `src/PeerToPeerLending.Client/PeerToPeerLending.Client.csproj` and a target device. It can be used without starting Aspire or connecting to SQL.
 
-The marketplace defaults to English and provides an isiZulu toggle on the marketplace and loan-details pages.
+In Debug builds, the client tries the local marketplace API at port 5244 by default; local changes remain available if it is unreachable. Set `EntraSettings.ApiBaseUrl` to an API endpoint to enable synchronization. Release builds accept only an HTTPS endpoint; leaving it empty keeps the app in offline-only mode.
 
-## Consolidation scope
+## Solution and tests
 
-The active solution and AppHost contain one LoanShark API and web application. The older `PeerToPeerLending.*` prototype remains outside that runtime: its file/Azure Tables storage and Entra profile model do not share LoanShark's SQL wallet and ledger. LoanShark's existing offer matching and bilingual marketplace remain the product path; the two data/authentication models are not mixed.
-
-## Running tests
+`LoanShark.slnx` is the canonical solution and includes the MAUI client, Fluent UI, offline/core services, both APIs, and their tests. Build the Windows MAUI target from Visual Studio or run:
 
 ```powershell
-dotnet test tests/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj
+dotnet build src\PeerToPeerLending.Client\PeerToPeerLending.Client.csproj -f net10.0-windows10.0.19041.0
+dotnet test tests\PeerToPeerLending.Tests\PeerToPeerLending.Tests.csproj
+dotnet test tests\LoanShark.Api.Tests\LoanShark.Api.Tests.csproj
 ```
+
+App Store submission is not implied by a successful build: iOS releases still require Apple signing and a Mac build environment, plus production API/authentication configuration and review of the isiZulu translations.
 
 ## Community matching boundaries
 
@@ -50,9 +49,9 @@ The current 20% maximum stated annual rate is a temporary product guardrail, not
 
 ---
 
-## Optional .NET MAUI client
+## Platform release notes
 
-MAUI source remains available for platform-specific work but is not part of the active web AppHost or canonical solution. Native packaging requires its own project-reference cleanup, MAUI workloads, and platform tooling.
+The MAUI client is part of the canonical solution and uses the offline-first marketplace as its primary UI. Store submission still needs a publisher-approved production application ID, configured production API and Entra settings, platform signing, and review of the isiZulu translations. iOS builds and signing require macOS and Apple tooling.
 
 ---
 

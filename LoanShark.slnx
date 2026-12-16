@@ -5,6 +5,8 @@
     <Project Path="src/LoanShark.ServiceDefaults/LoanShark.ServiceDefaults.csproj" />
     <Project Path="src/LoanShark.SharedUI/LoanShark.SharedUI.csproj" />
     <Project Path="src/LoanShark.Web/LoanShark.Web.csproj" />
+    <Project Path="src/PeerToPeerLending.Api/PeerToPeerLending.Api.csproj" />
+    <Project Path="src/PeerToPeerLending.Web/PeerToPeerLending.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/LoanShark.Api.Tests/LoanShark.Api.Tests.csproj" />

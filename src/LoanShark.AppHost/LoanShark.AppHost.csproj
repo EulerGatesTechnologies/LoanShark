@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\LoanShark.Api\LoanShark.Api.csproj" />
     <ProjectReference Include="..\LoanShark.Web\LoanShark.Web.csproj" />
+    <ProjectReference Include="..\PeerToPeerLending.Api\PeerToPeerLending.Api.csproj" />
+    <ProjectReference Include="..\PeerToPeerLending.Web\PeerToPeerLending.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

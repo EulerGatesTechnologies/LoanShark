@@ -1,17 +1,27 @@
+using Projects;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sqlServer = builder.AddAzureSqlServer("sql")
+var sqlServer = builder
+    .AddAzureSqlServer("sql")
     .RunAsContainer();
-var database = sqlServer.AddDatabase("sqldata");
 
-var api = builder.AddProject<Projects.LoanShark_Api>("api")
-    .WithReference(database)
-    .WithEnvironment("ApplyMigrationsOnStartup", "true")
-    .WaitFor(database);
+var database = sqlServer
+    .AddDatabase("sqldata");
 
-builder.AddProject<Projects.LoanShark_Web>("web")
+var loanSharkApi = builder
+    .AddProject<LoanShark_Api>("loan-shark-api")
+    .WithReference(database);
+
+builder.AddProject<LoanShark_Web>("loan-shark-web")
     .WithExternalHttpEndpoints()
-    .WithReference(api)
-    .WaitFor(api);
+    .WithReference(loanSharkApi);
+
+var peerToPeerApi = builder
+    .AddProject<PeerToPeerLending_Api>("marketplace-api")
+    .WithExternalHttpEndpoints();
+
+builder.AddProject<PeerToPeerLending_Web>("PeerToPeerLending-Web")
+    .WithReference(peerToPeerApi);
 
 builder.Build().Run();

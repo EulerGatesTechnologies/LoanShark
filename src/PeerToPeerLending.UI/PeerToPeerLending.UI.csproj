@@ -12,7 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\..\LoanShark\src\LoanShark.ServiceDefaults\LoanShark.ServiceDefaults.csproj" />
     <ProjectReference Include="..\PeerToPeerLending.Core\PeerToPeerLending.Core.csproj" />
   </ItemGroup>
 

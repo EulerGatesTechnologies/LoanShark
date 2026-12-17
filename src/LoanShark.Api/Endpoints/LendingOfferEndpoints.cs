@@ -92,7 +92,7 @@ public static class LendingOfferEndpoints
             var requests = await db.LoanRequests
                 .Where(request => request.Status == LoanStatus.Pending && request.BorrowerId != lenderId)
                 .ToListAsync();
-            var matches = LendingMatcher.FindMatches(offer, requests)
+            var matches = DefaultLendingMatcher.FindMatches(offer, requests)
                 .Select(match => new LoanMatchDto(
                     match.LoanRequestId,
                     match.AmountCovered,

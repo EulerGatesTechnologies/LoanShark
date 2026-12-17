@@ -2,9 +2,10 @@ using LoanShark.Api.Entities;
 
 namespace LoanShark.Api.Matching;
 
-public static class LendingMatcher
+// The main algorithm
+public class DefaultLendingMatcher : ILendingMatcher
 {
-    public static IReadOnlyList<LoanMatch> FindMatches(LendingOffer offer, IEnumerable<LoanRequest> requests)
+    public IReadOnlyList<LoanMatch> FindMatches(LendingOffer offer, IEnumerable<LoanRequest> requests)
     {
         var candidates = requests
             .Where(request =>
@@ -74,6 +75,11 @@ public static class LendingMatcher
         int TermDays,
         string Region,
         string Purpose);
+}
+
+public interface ILendingMatcher
+{
+    IReadOnlyList<LoanMatch> FindMatches(LendingOffer offer, IEnumerable<LoanRequest> requests);
 }
 
 public static class LendingPolicy

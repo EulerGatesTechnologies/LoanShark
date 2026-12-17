@@ -19,6 +19,7 @@ builder.AddProject<LoanShark_Web>("loan-shark-web")
 
 var peerToPeerApi = builder
     .AddProject<PeerToPeerLending_Api>("marketplace-api")
+    .WithHttpEndpoint(port: 5244, targetPort: 5244, name: "http", isProxied: false)
     .WithExternalHttpEndpoints();
 
 builder.AddProject<PeerToPeerLending_Web>("PeerToPeerLending-Web")

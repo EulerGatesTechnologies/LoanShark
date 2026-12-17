@@ -1,5 +1,6 @@
 using Microsoft.Playwright;
 using Microsoft.Playwright.NUnit;
+// Fix NUnit
 using NUnit.Framework;
 
 namespace LoanShark.E2E.Tests;

@@ -14,20 +14,27 @@ public sealed class WebAuthenticationService(
 {
     private string _cacheIdentity = "local";
 
+    Task IAuthenticationService.SignOutAsync()
+    {
+        return SignOutAsync();
+    }
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(configuration["AzureAd:TenantId"]) &&
         !string.IsNullOrWhiteSpace(configuration["AzureAd:ClientId"]) &&
         !string.IsNullOrWhiteSpace(configuration["AzureAd:ApiScope"]);
 
     public bool IsSignedIn { get; private set; }
-
-    public string GetCacheIdentity() => _cacheIdentity;
-
+    
     public async Task InitializeAsync()
     {
-        var state = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var state = await authenticationStateProvider
+            .GetAuthenticationStateAsync();
+
         var user = state.User;
+
         IsSignedIn = user.Identity?.IsAuthenticated == true;
+
         _cacheIdentity = user.FindFirst("oid")?.Value
             ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? user.FindFirst("sub")?.Value
@@ -42,6 +49,7 @@ public sealed class WebAuthenticationService(
         }
 
         var result = await accessTokenProvider.RequestAccessToken();
+
         if (!result.TryGetToken(out var token))
         {
             IsSignedIn = false;
@@ -50,6 +58,7 @@ public sealed class WebAuthenticationService(
         }
 
         IsSignedIn = true;
+
         return token.Value;
     }
 
@@ -61,12 +70,14 @@ public sealed class WebAuthenticationService(
         }
 
         navigation.NavigateTo("authentication/login");
+
         return Task.CompletedTask;
     }
 
     public Task SignOutAsync()
     {
         navigation.NavigateTo("authentication/logout");
+
         return Task.CompletedTask;
     }
 }

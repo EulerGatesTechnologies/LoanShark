@@ -32,6 +32,7 @@ public static class LendingOfferEndpoints
             }
 
             var lender = await db.Users.FindAsync(lenderId);
+
             if (lender is null)
             {
                 return Results.NotFound("Lender not found.");
@@ -48,6 +49,7 @@ public static class LendingOfferEndpoints
             };
 
             db.LendingOffers.Add(offer);
+
             await db.SaveChangesAsync();
 
             return Results.Created($"/api/lending-offers/{offer.Id}", ToDto(offer));
@@ -92,7 +94,9 @@ public static class LendingOfferEndpoints
             var requests = await db.LoanRequests
                 .Where(request => request.Status == LoanStatus.Pending && request.BorrowerId != lenderId)
                 .ToListAsync();
-            var matches = DefaultLendingMatcher.FindMatches(offer, requests)
+
+            var matches = new DefaultLendingMatcher()
+                .FindMatches(offer, requests)
                 .Select(match => new LoanMatchDto(
                     match.LoanRequestId,
                     match.AmountCovered,

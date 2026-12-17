@@ -34,13 +34,13 @@ public class DefaultLendingMatcher : ILendingMatcher
             .Take(5);
 
         var matches = new List<LoanMatch>();
+
         var amountRemaining = offer.AmountAvailable;
+
         foreach (var candidate in candidates)
         {
             if (amountRemaining <= 0)
-            {
                 break;
-            }
 
             var amountCovered = Math.Min(amountRemaining, candidate.PotentialAmountCovered);
             matches.Add(new LoanMatch(
@@ -50,14 +50,13 @@ public class DefaultLendingMatcher : ILendingMatcher
                 candidate.TermDays,
                 candidate.Region,
                 candidate.Purpose,
-                new[]
-                {
+                [
                     "amount_covered",
                     "annual_rate_within_offer",
                     "term_within_offer",
                     "region_match",
                     "purpose_match"
-                }));
+                ]));
             amountRemaining -= amountCovered;
         }
 

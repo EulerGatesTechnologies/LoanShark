@@ -68,6 +68,52 @@ public class LendingMatcherTests
         Purpose = "Education"
     };
 
+    public class LoanRequest
+    {
+        private readonly LoanRequest _loanRequest;
+
+        private readonly LoanRequestProvider _loanRequestProvider;
+        public LoanRequest(LoanRequestProvider loanRequestProvider)
+        {
+            _loanRequestProvider = loanRequestProvider;
+
+            _loanRequest = new LoanRequest(_loanRequestProvider);
+        }
+
+        public LoanRequest AddLoanRequest()
+        {
+            _loanRequest.Id = _loanRequestProvider.id,
+            _loanRequest.BorrowerId = Guid.NewGuid(),
+            _loanRequest.AmountRequested = _loanRequestProvider.amount,
+            _loanRequest.AmountFunded = _loanRequestProvider.funded,
+            _loanRequest.InterestRate = _loanRequestProvider.rate,
+            _loanRequest.TermDays = _loanRequestProvider.termDays,
+            _loanRequest.Region = _loanRequestProvider.region,
+            _loanRequest.Purpose = _loanRequestProvider.purpose,
+            _loanRequest.Status = _loanRequestProvider.status;
+
+            return this;
+        }
+
+        public object TermDays { get; set; }
+
+        public object InterestRate { get; set; }
+
+        public object AmountFunded { get; set; }
+
+        public object AmountRequested { get; set; }
+
+        public object Region { get; set; }
+
+        public object Purpose { get; set; }
+
+        public object Status { get; set; }
+
+        public Guid BorrowerId { get; set; }
+
+        public object Id { get; set; }
+    }
+
     private static LoanRequest CreateRequest(
         Guid id,
         decimal amount,
@@ -88,4 +134,10 @@ public class LendingMatcherTests
         Purpose = purpose,
         Status = status
     };
+}
+
+internal class LoanRequestProvider
+{
+    public object id;
+    public object amount;
 }

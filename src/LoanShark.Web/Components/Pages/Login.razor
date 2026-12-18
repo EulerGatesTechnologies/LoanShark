@@ -1,6 +1,6 @@
 @page "/login"
 @using LoanShark.SharedUI.Services
-@inject AuthService AuthService
+@inject StandardAuthorizationService StandardAuthorizationService
 @inject NavigationManager NavigationManager
 @inject JwtAuthenticationStateProvider AuthStateProvider
 @inject IJSRuntime JsRuntime
@@ -44,7 +44,7 @@
         isLoading = true;
         StateHasChanged();
 
-        var (success, error) = await AuthService.RegisterAsync(email, password);
+        var (success, error) = await StandardAuthorizationService.RegisterAsync(email, password);
         if (success)
         {
             await LoginAsync();
@@ -68,7 +68,7 @@
         isLoading = true;
         StateHasChanged();
 
-        var (token, error) = await AuthService.LoginAsync(email, password);
+        var (token, error) = await StandardAuthorizationService.LoginAsync(email, password);
         
         if (!string.IsNullOrEmpty(token))
         {

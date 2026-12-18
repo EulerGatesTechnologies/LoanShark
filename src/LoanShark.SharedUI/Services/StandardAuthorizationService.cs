@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace LoanShark.SharedUI.Services;
 
-public class AuthService(HttpClient httpClient) : IAuthorizationService
+public class StandardAuthorizationService(HttpClient httpClient) : IAuthorizationService
 {
     public async Task<(bool Success, string ErrorMessage)> RegisterAsync(string email, string password)
     {

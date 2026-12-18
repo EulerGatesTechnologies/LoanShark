@@ -1,13 +1,13 @@
 namespace LoanShark.Core.Entities;
 
-public class LoanRequest(Guid id, Guid borrowerId, decimal amountRequested, decimal amountFunded, decimal interestRate, int i, string durban, string homeRepairs, int termDays, string region, string purpose)
+public record LoanRequest(Guid Id, Guid BorrowerId, decimal AmountRequested, decimal AmountFunded, decimal InterestRate,  int TermDays)
 {
-    public Guid Id { get; } = Guid.NewGuid();
-    public Guid BorrowerId { get; } = borrowerId;
-    public decimal AmountRequested { get; } = amountRequested;
-    public decimal AmountFunded { get; set; } = amountFunded;
-    public decimal InterestRate { get; } = interestRate;
-    public int TermDays { get;  } = termDays;
+    public Guid Id { get; } = Id;
+    public Guid BorrowerId { get; } = BorrowerId;
+    public decimal AmountRequested { get; } = AmountRequested;
+    public decimal AmountFunded { get; set; } = AmountFunded;
+    public decimal InterestRate { get; } = InterestRate;
+    public int TermDays { get;  } = TermDays;
     public LoanStatus Status
     {
         get => LoanStatus.Pending;
@@ -19,6 +19,4 @@ public class LoanRequest(Guid id, Guid borrowerId, decimal amountRequested, deci
     public int Amount { get; set; }
     public int TermMonths { get; set; }
     public int MaximumAnnualRatePercent { get; set; }
-    public string Region { get; set; } = region;
-    public string Purpose { get; set; } = purpose;
 }

@@ -1,5 +1,4 @@
 ﻿using LoanShark.SharedUI.Services;
-using LoanShark.Web.Services;
 
 namespace LoanShark.Maui;
 
@@ -24,13 +23,12 @@ public static class MauiProgram
 
         // Auth setup
         builder.Services.AddAuthorizationCore();
-        builder.Services.AddScoped<JwtAuthenticationStateProvider>();
 
         // API setup
         builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:17222") });
 
         // Register Services from Web project
-        builder.Services.AddScoped<AuthService>();
+        builder.Services.AddScoped<StandardAuthorizationService>();
         builder.Services.AddScoped<LoanService>();
         builder.Services.AddScoped<WalletService>();
 

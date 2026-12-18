@@ -2,7 +2,7 @@ using LoanShark.Api.Entities;
 using LoanShark.Api.Matching;
 using Xunit;
 
-namespace LoanShark.Api.Tests;
+namespace LoanShark.IntegrationTests.LoanShark.Api.Entities;
 
 public class DefaultLendingMatcherTests
 {
@@ -48,6 +48,7 @@ public class DefaultLendingMatcherTests
     public void FindMatches_RanksByCoveredAmountThenRateThenStableIdAndReturnsAtMostFive()
     {
         var offer = CreateOffer(Guid.NewGuid(), amount: 1_000m);
+
         var requests = Enumerable.Range(1, 6)
             .Select(index => CreateRequest(
                 Guid.Parse($"00000000-0000-0000-0000-{index:000000000000}"),

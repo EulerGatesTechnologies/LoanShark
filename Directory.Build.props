@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'PeerToPeerLending.Client'">
+	<BaseOutputPath>$(MSBuildThisFileDirectory)artifacts\b\</BaseOutputPath>
+	<BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)artifacts\o\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>
